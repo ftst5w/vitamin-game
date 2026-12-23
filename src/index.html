@@ -15,6 +15,8 @@
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5"/></symbol>
   <symbol id="i-add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -32,7 +34,7 @@
     <p class="lead">كل إجابة صحيحة كبسولة، وأنتم تختارون أي فيتامين يأخذها. النقص يخسّركم، والزيادة أيضًا.</p>
     <form id="startForm">
       <fieldset><legend>الفرق المتنافسة</legend><div id="startTeams"></div></fieldset>
-      <div class="row"><button class="btn primary big">ابدأ المسابقة</button><button type="button" class="btn big" data-act="settings"><svg><use href="#i-gear"/></svg>الإعدادات</button></div>
+      <div class="row"><button class="btn primary big">ابدأ المسابقة</button><button type="button" class="btn big" data-act="settings"><svg><use href="#i-gear"/></svg>الإعدادات</button><button type="button" class="btn big round" data-act="theme"><svg><use href="#i-sun"/></svg></button></div>
     </form>
   </section>
   <section class="demo" id="demo" aria-label="جرّب الميزان"><p class="try">جرّب الآن: اسحب كبسولة إلى أي قارورة</p></section>
@@ -46,6 +48,7 @@
       <div id="timer" class="timer"><button data-act="timer" aria-label="تشغيل المؤقت أو إيقافه"><svg><use href="#i-play"/></svg><b>05:00</b></button><button data-act="timerReset" aria-label="إعادة المؤقت"><svg><use href="#i-new"/></svg></button></div>
       <button class="icon" data-act="undo" data-tip="تراجع" aria-label="تراجع عن آخر خطوة"><svg><use href="#i-undo"/></svg></button>
       <button class="icon" data-act="sound" data-tip="الصوت" aria-label="الصوت"><svg><use href="#i-off"/></svg></button>
+      <button class="icon" data-act="theme"><svg><use href="#i-sun"/></svg></button>
       <button class="icon" data-act="full" data-tip="ملء الشاشة" aria-label="ملء الشاشة"><svg><use href="#i-full"/></svg></button>
       <button class="icon" data-act="settings" data-tip="الإعدادات" aria-label="الإعدادات"><svg><use href="#i-gear"/></svg></button>
       <button class="icon" data-act="new" data-tip="مسابقة جديدة" aria-label="مسابقة جديدة"><svg><use href="#i-add"/></svg></button>

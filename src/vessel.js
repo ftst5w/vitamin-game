@@ -1,5 +1,6 @@
 // A glass vessel with spring-simulated liquid, drawn on canvas.
 let REDUCED = false; // set from the «المؤثرات الحركية» setting
+let LIGHT = false; // light theme: glass and etchings switch to dark green
 const COLS = 22;
 class Vessel {
   constructor(canvas, hue) {
@@ -68,7 +69,7 @@ class Vessel {
     c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
     c.save(); this.body(c); c.clip();
     const g0 = c.createLinearGradient(0, 0, w, 0);
-    g0.addColorStop(0, 'oklch(1 0 0 / .16)'); g0.addColorStop(.3, 'oklch(1 0 0 / .04)'); g0.addColorStop(1, 'oklch(1 0 0 / .11)');
+    g0.addColorStop(0, `oklch(1 0 0 / ${LIGHT ? .6 : .16})`); g0.addColorStop(.3, `oklch(1 0 0 / ${LIGHT ? .3 : .04})`); g0.addColorStop(1, `oklch(1 0 0 / ${LIGHT ? .5 : .11})`);
     c.fillStyle = g0; c.fillRect(0, 0, w, h);
     const surf = i => this.py(this.level) - this.y[i] - (REDUCED ? 0 : Math.sin(this.phase + i * .45) * 1.4);
     const line = () => { for (let i = 0; i < COLS; i++) c.lineTo(i / (COLS - 1) * w, surf(i)); };
@@ -86,12 +87,16 @@ class Vessel {
     if (this.ghost != null) {
       const a = this.py(Math.min(1, this.ghost)), z = this.py(this.level);
       c.fillStyle = col(L, .38); c.fillRect(0, a, w, Math.max(0, z - a));
-      c.setLineDash([6, 5]); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, a); c.lineTo(w, a); c.stroke(); c.setLineDash([]);
+      c.setLineDash([6, 5]); c.strokeStyle = LIGHT ? 'oklch(.25 .05 166)' : '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, a); c.lineTo(w, a); c.stroke(); c.setLineDash([]);
     }
     if (this.marks) {
       const m = this.marks, a = this.py(m.hi), b = this.py(m.lo);
-      c.fillStyle = `oklch(.95 .08 160 / ${.13 + this.glow * .1})`; c.fillRect(0, a, w, b - a);
-      c.strokeStyle = 'oklch(.97 .05 160 / .9)'; c.lineWidth = 2;
+      if (LIGHT) { // green on empty glass, plain white over liquid so its colour stays clean
+        const z = Math.max(a, Math.min(b, this.py(this.level)));
+        c.fillStyle = 'oklch(.72 .15 158 / .28)'; c.fillRect(0, a, w, z - a);
+        c.fillStyle = 'oklch(1 0 0 / .24)'; c.fillRect(0, z, w, b - z);
+      } else { c.fillStyle = `oklch(.95 .08 160 / ${.13 + this.glow * .1})`; c.fillRect(0, a, w, b - a); }
+      c.strokeStyle = LIGHT ? 'oklch(.32 .07 162 / .85)' : 'oklch(.97 .05 160 / .9)'; c.lineWidth = 2;
       for (const y of [a, b]) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
       const f = Math.max(13, w * .15); c.font = `600 ${f}px Alexandria`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
       for (const [y, t] of [[a - f * .85, m.hiText], [b + f * .85, m.loText]]) {
@@ -101,17 +106,18 @@ class Vessel {
       }
       // danger zone: hatched glass above the toxic line
       const t = this.py(m.tox); c.save(); c.beginPath(); c.rect(0, h * .1, w, t - h * .1); c.clip();
-      c.strokeStyle = `oklch(.78 .15 25 / ${.3 + this.bad * .35})`; c.lineWidth = 2; c.beginPath();
+      c.strokeStyle = `oklch(${LIGHT ? '.55 .19' : '.78 .15'} 25 / ${.3 + this.bad * .35})`; c.lineWidth = 2; c.beginPath();
       for (let x = -h; x < w; x += 11) { c.moveTo(x, t); c.lineTo(x + h * .4, t - h * .4); } c.stroke(); c.restore();
-      c.lineWidth = 2; c.strokeStyle = 'oklch(.8 .13 25 / .95)'; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, t); c.lineTo(w, t); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 2; c.strokeStyle = LIGHT ? 'oklch(.52 .19 25)' : 'oklch(.8 .13 25 / .95)'; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, t); c.lineTo(w, t); c.stroke(); c.setLineDash([]);
     }
     c.restore();
     c.fillStyle = col(L); for (const d of this.drops) { c.beginPath(); c.arc(d.x, d.y, d.s, 0, 7); c.fill(); }
     c.lineCap = 'round'; c.lineWidth = 2.5;
     c.lineWidth = 2.5 + Math.max(this.glow, this.bad) * 1.2;
-    c.strokeStyle = this.bad > .05 ? `oklch(${.93 - this.bad * .22} ${this.bad * .18} 25)` : `oklch(.93 ${.02 + this.glow * .1} 160 / ${.6 + this.glow * .4})`; this.body(c); c.stroke();
+    if (LIGHT) c.strokeStyle = this.bad > .05 ? `oklch(.54 ${.05 + this.bad * .15} 25)` : `oklch(${.44 + this.glow * .06} ${.04 + this.glow * .1} 158 / ${.75 + this.glow * .25})`;
+    else c.strokeStyle = this.bad > .05 ? `oklch(${.93 - this.bad * .22} ${this.bad * .18} 25)` : `oklch(.93 ${.02 + this.glow * .1} 160 / ${.6 + this.glow * .4})`; this.body(c); c.stroke();
     c.lineWidth = 5; c.beginPath(); c.moveTo(w * .23, 4); c.lineTo(w * .77, 4); c.stroke();
-    c.strokeStyle = 'oklch(1 0 0 / .5)'; c.lineWidth = Math.max(3, w * .045);
+    c.strokeStyle = `oklch(1 0 0 / ${LIGHT ? .75 : .5})`; c.lineWidth = Math.max(3, w * .045);
     c.beginPath(); c.moveTo(w * .15, h * .23); c.lineTo(w * .15, h * .6); c.stroke();
     c.beginPath(); c.moveTo(w * .15, h * .65); c.lineTo(w * .15, h * .68); c.stroke();
   }

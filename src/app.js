@@ -46,11 +46,11 @@ const randSize = () => Math.random() * 3 | 0;
 const newCap = () => ({ id: seq++, s: cfg.doseMode === 'choose' ? null : cfg.doseMode === 'fixed' ? 'f' : randSize(), hidden: cfg.doseMode === 'mystery' });
 const pctOf = s => s === 'f' ? cfg.fixed : cfg.doses[s];
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, S, sound, seq, history })); } catch { } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, S, sound, seq, history, light: LIGHT })); } catch { } }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S; sound = !!d.sound; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
+    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S; sound = !!d.sound; LIGHT = !!d.light; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
   } catch { }
   S = freshState();
 }
@@ -81,7 +81,7 @@ function makeScale(host, team, { onDrop, before = null } = {}) {
   el.className = 'team';
   el.innerHTML = `<header class="team-head"><h2></h2><div class="score"><span>0</span><small>%</small></div></header>
     <div class="scale"><div class="post"></div><div class="beam"></div><div class="pivot"></div><svg class="lead-crown"><use href="#i-crown"/></svg>
-    <div class="hang">${VITS.map((v, k) => `<button type="button" class="vessel" data-k="${k}" style="--c:oklch(${Math.max(.8, v.hue[0])} ${v.hue[1] * .75} ${v.hue[2]})"><canvas></canvas><span class="vit"><small>فيتامين</small> ${v.short}</span><span class="val"></span><span class="chip"></span></button>`).join('')}</div></div>
+    <div class="hang">${VITS.map((v, k) => `<button type="button" class="vessel" data-k="${k}" style="--c:oklch(${Math.max(.8, v.hue[0])} ${v.hue[1] * .75} ${v.hue[2]});--cl:oklch(.45 ${v.hue[1] * .8} ${v.hue[2]})"><canvas></canvas><span class="vit"><small>فيتامين</small> ${v.short}</span><span class="val"></span><span class="chip"></span></button>`).join('')}</div></div>
     <div class="base"></div><div class="tray"></div>`;
   host.insertBefore(el, before);
   const sc = { el, team, onDrop, angle: 0, av: 0, shown: 0, last: [], btns: $$('.vessel', el), beam: $('.beam', el) };
@@ -426,9 +426,17 @@ function ask(title, text, yes) {
   const d = $('#ask'); $('h2', d).textContent = title; $('p', d).textContent = text; $('[value=yes]', d).textContent = yes; d.returnValue = ''; d.showModal();
   return new Promise(r => d.onclose = () => r(d.returnValue === 'yes'));
 }
+const paintTheme = () => {
+  document.documentElement.classList.toggle('light', LIGHT);
+  const t = LIGHT ? 'الوضع الداكن' : 'الوضع الفاتح';
+  $$('[data-act=theme]').forEach(b => {
+    $('use', b).setAttribute('href', LIGHT ? '#i-moon' : '#i-sun'); b.dataset.tip = t; b.setAttribute('aria-label', t); b.title = b.closest('.tools') ? '' : t;
+  });
+};
 const paintSound = () => { $('[data-act=sound] use').setAttribute('href', sound ? '#i-on' : '#i-off'); $('[data-act=sound]').setAttribute('aria-pressed', sound); };
 const acts = {
   settings() { typedNames(); fillSettings(cfg, S.teams.map(t => t.name)); $('#settings').showModal(); },
+  theme() { LIGHT = !LIGHT; paintTheme(); save(); },
   undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'),
   sound() { sound = !sound; paintSound(); sfx.pick(); save(); toast(sound ? 'الصوت يعمل' : 'الصوت مغلق'); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('اضغط F11 لملء الشاشة')),
@@ -444,5 +452,5 @@ document.addEventListener('click', e => {
 $('#startForm').onsubmit = e => { e.preventDefault(); typedNames(); S = freshState(S.teams.map(t => t.name)); history = []; resetTimer(); show('play'); };
 
 const applyMotion = () => { REDUCED = !cfg.motion; document.documentElement.classList.toggle('calm', REDUCED); };
-load(); applyMotion(); paintSound(); resetTimer(); show(S.phase); requestAnimationFrame(frame);
+load(); applyMotion(); paintTheme(); paintSound(); resetTimer(); show(S.phase); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => scales.forEach(measure));
