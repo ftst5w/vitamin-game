@@ -190,7 +190,7 @@ async function ceremony() {
       if (i === 2) { sound('hit', s + d - .03, .9, 1.2); tl.call(() => { shock(.9); burst(R, .5, .5, 45, GOLD, .9); }, null, s + d); } else if (i) sound('whoosh', s + .1, .55, 1.15);
       s += d;
     });
-    sound('v_lead', g + 1.35, 1.25); sound('gasp', g + 3.25, .7);
+    sound('v_lead', g + 1.15, 1.25); sound('gasp', g + 3.25, .7);
     // the ring comes into sight, time almost stops, the loser still in front
     tl.set(w, { gate: 1, gateY: 34 }, s - .7).to(w, { gateY: 7.2, duration: 1, ease: 'power2.out' }, s - .7);
     tl.to(w, { slow: .1, duration: .45, ease: 'power2.out' }, s).to(cam, { z: 11.5, y: -1, ty: 2, fov: 50, roll: .05, duration: 1.7, ease: 'power1.inOut' }, s).call(() => { reel.bed.gain.setTargetAtTime(.12, ac.currentTime, .1); }, null, s);
