@@ -32,6 +32,10 @@ html{font-size:clamp(9px,max(min(.8333vw,1.4815vh),min(12px,1.15vw,1.8vh)),72px)
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{font-family:Alexandria,Tahoma,sans-serif;font-size:1.25rem;line-height:1.6;color:var(--ink);background:var(--page) fixed;min-height:100dvh;overflow-x:hidden;font-variant-numeric:tabular-nums}
+/* a game board, not a document: dragging must never start a text selection. Typing fields keep it */
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+img{-webkit-user-drag:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:not-allowed}
