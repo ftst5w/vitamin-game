@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فيتامينك موزون، فوزك مضمون</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-crit" viewBox="0 0 24 24"><path d="m6 5 6 6 6-6M6 12l6 6 6-6"/></symbol>
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 5 5L19.5 7"/></symbol>
+  <symbol id="i-high" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-tox" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 48 32"><path d="M5 27h38l3-19-12 8L24 3 14 16 2 8z"/></symbol>
+</svg>
+
+<main id="start" class="screen">
+  <section class="intro">
+    <h1><img src="%LOGO%" alt="فيتامينك موزون، فوزك مضمون"></h1>
+    <p class="lead">كل إجابة صحيحة كبسولة، وأنتم تختارون أي فيتامين يأخذها. النقص يخسّركم، والزيادة أيضًا.</p>
+    <form id="startForm">
+      <fieldset><legend>الفرق المتنافسة</legend><div id="startTeams"></div></fieldset>
+      <div class="row"><button class="btn primary big">ابدأ المسابقة</button><button type="button" class="btn big" data-act="settings"><svg><use href="#i-gear"/></svg>الإعدادات</button></div>
+    </form>
+  </section>
+  <section class="demo" id="demo" aria-label="جرّب الميزان"></section>
+</main>
+
+<main id="play" class="screen" hidden>
+  <header class="top">
+    <img class="brand" src="%LOGO%" alt="فيتامينك موزون">
+    <ol id="stages" aria-label="المراحل"></ol>
+    <div class="tools">
+      <div id="timer" class="timer"><button data-act="timer" aria-label="تشغيل المؤقت أو إيقافه"><svg><use href="#i-play"/></svg><b>05:00</b></button><button data-act="timerReset" aria-label="إعادة المؤقت"><svg><use href="#i-new"/></svg></button></div>
+      <button class="icon" data-act="undo" title="تراجع" aria-label="تراجع عن آخر خطوة"><svg><use href="#i-undo"/></svg></button>
+      <button class="icon" data-act="sound" title="الصوت" aria-label="الصوت"><svg><use href="#i-off"/></svg></button>
+      <button class="icon" data-act="full" title="ملء الشاشة" aria-label="ملء الشاشة"><svg><use href="#i-full"/></svg></button>
+      <button class="icon" data-act="settings" title="الإعدادات" aria-label="الإعدادات"><svg><use href="#i-gear"/></svg></button>
+      <button class="icon" data-act="new" title="مسابقة جديدة" aria-label="مسابقة جديدة"><svg><use href="#i-add"/></svg></button>
+    </div>
+  </header>
+  <section id="board"></section>
+  <footer class="bar"><p id="hint"></p><button class="btn primary big" id="next"></button></footer>
+</main>
+
+<main id="end" class="screen" hidden>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <section class="winner"><svg class="crown"><use href="#i-crown"/></svg><h2 id="winName"></h2><p id="winWhy"></p><div id="winBoard"></div></section>
+  <section class="ranks"><h3>الترتيب النهائي</h3><ol id="ranks"></ol>
+    <div class="row"><button class="btn primary" data-act="new">مسابقة جديدة</button><button class="btn" data-act="back">العودة إلى الموازين</button></div></section>
+</main>
+
+<dialog id="grade" aria-labelledby="gTitle"><form method="dialog">
+  <header><h2 id="gTitle"></h2><button type="button" class="btn" id="showAns">أظهر الإجابات</button><button type="button" class="icon" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>
+  <p class="sub">اضغط على خانة الفريق عند كل إجابة صحيحة.</p>
+  <div class="scroll"><table id="gTable"></table></div>
+  <footer><p id="gSum"></p><button type="button" class="btn primary big" id="gApply">اعتمد ووزّع الكبسولات</button></footer>
+</form></dialog>
+
+<dialog id="settings" aria-labelledby="sTitle"><form id="sForm" novalidate>
+  <header><h2 id="sTitle">الإعدادات</h2><button type="button" class="icon" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>
+  <div class="scroll" id="sBody"></div>
+  <footer><p id="sErr" role="alert"></p><button type="button" class="btn" id="sReset">استعد الافتراضي</button><button class="btn primary">احفظ الإعدادات</button></footer>
+</form></dialog>
+
+<dialog id="ask"><form method="dialog"><h2></h2><p></p><div class="row"><button class="btn primary" value="yes"></button><button class="btn" value="no">إلغاء</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>/*GSAP*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

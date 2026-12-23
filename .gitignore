@@ -1,0 +1,7 @@
+# كل ما يحوي الأسئلة أو الإجابات يبقى على الجهاز
+*.docx
+*.txt
+src/questions.local.js
+/فيتامينك*.html
+.claude/
+skills-lock.json
