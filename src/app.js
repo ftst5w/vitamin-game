@@ -94,11 +94,13 @@ function makeScale(host, team, { onDrop, before = null } = {}) {
     b.onpointerenter = () => hov(true); b.onpointerleave = () => hov(false);
     b.onfocus = () => hov(true); b.onblur = () => hov(false);
   });
+  // the tray can wrap and resize the vessels without the window changing
+  sc.ro = new ResizeObserver(() => measure(sc)); sc.ro.observe(sc.btns[0]); sc.ro.observe($('canvas', el));
   measure(sc); paint(sc, true);
   return sc;
 }
 const ghost = (sc, k, cap) => !cfg.preview || cap.hidden ? null : levelOf(k, sc.team.v[k] + cfg.ranges[k][1] * pctOf(cap.s) / 100);
-function dropScale(sc) { scales.delete(sc); sc.el.remove(); }
+function dropScale(sc) { scales.delete(sc); sc.ro.disconnect(); sc.el.remove(); }
 function measure(sc) {
   sc.vs.forEach(v => v.resize());
   const w = $('.hang', sc.el).clientWidth / 2;
@@ -273,7 +275,7 @@ function refresh() {
   const p = pending(), done = S.stage >= cfg.stages, n = $('#next');
   n.textContent = done ? 'أعلن الفائز' : `صحّح المرحلة ${ORD[S.stage]}`;
   n.disabled = p > 0 && cfg.mustUse;
-  $('#hint').textContent = p ? `بقي للتوزيع: ${capsWord(p)}. اسحبوا الكبسولة إلى القارورة التي تختارونها.`
+  $('#hint').innerHTML = p ? `بقي للتوزيع: ${capsWord(p)}. <span>اسحبوا الكبسولة إلى القارورة التي تختارونها.</span>`
     : done ? 'اكتملت المراحل، والموازين جاهزة للإعلان.' : `الفرق تجيب الآن على أسئلة المرحلة ${ORD[S.stage]}.`;
   $('[data-act=undo]').disabled = !history.length;
 }
@@ -287,7 +289,7 @@ let marks;
 function openGrade() {
   marks = active().map(() => Array(cfg.questions).fill(false));
   $('#gTitle').textContent = `تصحيح المرحلة ${ORD[S.stage]}`;
-  const qs = cfg.qs[S.stage] || [];
+  const qs = cfg.qs[S.stage] || []; $('#gTable').style.setProperty('--n', cfg.teams);
   $('#gTable').innerHTML = `<thead><tr><td></td>${active().map(t => `<th scope="col">${esc(t.name)}</th>`).join('')}</tr></thead><tbody>` +
     Array.from({ length: cfg.questions }, (_, q) => `<tr><th scope="row">${q + 1}. ${qs[q] ? esc(qs[q][0]) + `<span class="ans" hidden>${esc(qs[q][1])}</span>` : 'السؤال ' + (q + 1)}</th>` +
       active().map((t, i) => `<td><button type="button" class="tick" data-t="${i}" data-q="${q}" aria-pressed="false" aria-label="${esc(t.name)}، السؤال ${q + 1}: إجابة صحيحة">${icon('ok')}<span>خطأ</span></button></td>`).join('') + '</tr>').join('') + '</tbody>';

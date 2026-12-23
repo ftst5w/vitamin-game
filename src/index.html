@@ -7,6 +7,12 @@
 <style>/*CSS*/</style>
 </head>
 <body>
+<script>
+// Old TV browsers cannot draw this page: say so plainly instead of showing a broken board.
+if (!(window.CSS && CSS.supports && CSS.supports('color', 'oklch(0.5 0.1 160)') && CSS.supports('height', '1dvh') && window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.roundRect)) {
+  document.write('<p style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;padding:15% 8%;background:#0c3324;color:#fff;font:bold 28px/1.8 Tahoma,sans-serif;text-align:center">متصفح هذا الجهاز قديم ولا يستطيع عرض اللعبة. حدّث المتصفح، أو افتح الرابط من لابتوب موصول بالشاشة.</p>');
+}
+</script>
 <svg hidden>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></symbol>
