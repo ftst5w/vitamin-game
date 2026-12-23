@@ -46,11 +46,11 @@ const randSize = () => Math.random() * 3 | 0;
 const newCap = () => ({ id: seq++, s: cfg.doseMode === 'choose' ? null : cfg.doseMode === 'fixed' ? 'f' : randSize(), hidden: cfg.doseMode === 'mystery' });
 const pctOf = s => s === 'f' ? cfg.fixed : cfg.doses[s];
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, S, sound, seq, history, light: LIGHT })); } catch { } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, S, sound, seq, history, lightMode: LIGHT })); } catch { } }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S; sound = !!d.sound; LIGHT = !!d.light; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
+    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S; sound = !!d.sound; LIGHT = d.lightMode ?? true; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
   } catch { }
   S = freshState();
 }

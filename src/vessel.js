@@ -1,6 +1,6 @@
 // A glass vessel with spring-simulated liquid, drawn on canvas.
 let REDUCED = false; // set from the «المؤثرات الحركية» setting
-let LIGHT = false; // light theme: glass and etchings switch to dark green
+let LIGHT = true; // light theme, the default: glass and etchings switch to dark green
 const COLS = 22;
 class Vessel {
   constructor(canvas, hue) {
