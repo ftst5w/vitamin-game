@@ -15,7 +15,7 @@ const DEFAULTS = {
   teams: 3, stages: 4, questions: 5, minutes: 5,
   doseMode: 'random', doses: [15, 25, 40], fixed: 25,
   wrong: 'none', wrongPct: 10,
-  start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', penHigh: 1, penTox: 1.5,
+  start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', voice: true, penHigh: 1, penTox: 1.5,
   // حد النقص الحاد، بداية الموزون، نهاية الموزون، بداية السمية
   ranges: [[10, 30, 50, 70], [200, 500, 800, 1100], [30, 90, 130, 180], [15, 40, 65, 90]],
 };
@@ -70,7 +70,6 @@ const sfx = {
   drop: () => { tone(520, 0, .22, 'sine', .22, 120); tone(900, .07, .12, 'sine', .08, 1500); },
   ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .08, .5, 'sine', .13)),
   bad: () => { tone(190, .05, .4, 'sawtooth', .07, 90); tone(140, .2, .5, 'sawtooth', .07, 70); },
-  win: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .14, .7, 'triangle', .16)),
   time: () => [0, .3, .6].forEach(a => tone(880, a, .22, 'square', .07)),
 };
 
@@ -325,7 +324,7 @@ function buildEnd(live) {
   $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + pos(t)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
   winScale = makeScale($('#winBoard'), w, { onDrop() { } });
   // a reload or settings change goes straight to the table; only the announce button plays the show
-  if (live) REDUCED ? sfx.win() : ceremony();
+  if (live) REDUCED ? loadReel().then(() => { paintVoice(); cue('cheer'); }) : ceremony();
 }
 function finale() {
   winScale.vs.forEach(v => { v.level = 0; }); rain();
@@ -401,7 +400,8 @@ function fillSettings(c, names) {
     <div class="fields">${num('start', 'مستوى البداية %', c.start, 0, 100, 1, 'يطبق عند بدء مسابقة جديدة')}${num('penHigh', 'شدة خصم الزيادة', c.penHigh, 0, 5, .1)}${num('penTox', 'شدة خصم السمية', c.penTox, 0, 5, .1)}</div></section>
   <section><h3>إعلان النتائج</h3><div class="opts">
     ${radio('pace', 'auto', c.pace, 'تلقائي', 'يمضي المشهد وحده من المركز الأخير إلى البطل')}
-    ${radio('pace', 'tap', c.pace, 'بإشارة المقدّم', 'يتوقف قبل كل كشف حتى تضغط على الشاشة أو المسافة أو جهاز التقليب')}</div></section>
+    ${radio('pace', 'tap', c.pace, 'بإشارة المقدّم', 'يتوقف قبل كل كشف حتى تضغط على الشاشة أو المسافة أو جهاز التقليب')}
+    ${check('voice', c.voice, 'صوت المعلّق والجمهور', 'يعمل في مشهد الإعلان فقط، حتى لو كانت أصوات اللعبة مغلقة')}</div></section>
   <section><h3>الأسئلة والإجابات</h3><details><summary>افتح لتحرير الأسئلة (تظهر الإجابات على الشاشة)</summary>
     <small>سطر لكل سؤال بهذا الشكل: السؤال | الإجابة. واترك سطرًا فارغًا بين كل مرحلة وأخرى. تُحفظ في هذا المتصفح فقط.</small>
     <textarea name="qs" rows="12" aria-label="الأسئلة والإجابات">${esc(qsText(c.qs))}</textarea></details></section>
@@ -420,7 +420,7 @@ $('#sForm').onsubmit = e => {
   if (wrong >= 0) { f.elements[`r${wrong}0`].focus(); return err(`نطاقات ${VITS[wrong].name} يجب أن تكون تصاعدية`); }
   const stages = n('stages');
   if (S.phase === 'play' && stages < S.stage) { f.elements.stages.focus(); return err(`اكتملت ${S.stage} مراحل، فلا يمكن اختيار عدد أقل`); }
-  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, voice: f.elements.voice.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
   S.teams.forEach((t, i) => t.name = f.elements['name' + i].value.trim() || t.name);
   applyMotion(); $('#settings').close(); if (!tick) resetTimer(); show(S.phase); toast('حُفظت الإعدادات');
 };
@@ -443,7 +443,7 @@ const paintSound = () => { $('[data-act=sound] use').setAttribute('href', sound 
 const acts = {
   settings() { typedNames(); fillSettings(cfg, S.teams.map(t => t.name)); $('#settings').showModal(); },
   theme() { LIGHT = !LIGHT; paintTheme(); save(); },
-  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'), replay: () => show('end', true), skip: () => closeShow(),
+  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'), replay: () => show('end', true), skip: () => closeShow(), voice() { cfg.voice = !cfg.voice; paintVoice(); save(); },
   sound() { sound = !sound; paintSound(); sfx.pick(); save(); toast(sound ? 'الصوت يعمل' : 'الصوت مغلق'); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('اضغط F11 لملء الشاشة')),
   async new() {
