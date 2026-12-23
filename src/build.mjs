@@ -9,6 +9,8 @@ const css = t('style.css')
   .replace('%LA%', 'data:font/woff2;base64,' + b('alexandria-la.woff2'));
 const page = questions => t('index.html')
   .replaceAll('%LOGO%', () => 'data:image/png;base64,' + b('logo.png'))
+  .replace('%ICON%', 'data:image/svg+xml;base64,' + b('icon.svg'))
+  .replace('%ICON180%', 'data:image/png;base64,' + b('icon-180.png'))
   .replace('/*CSS*/', () => css)
   .replace('/*GSAP*/', () => t('assets/gsap.min.js'))
   .replace('/*APP*/', () => t(questions) + '\n' + t('vessel.js') + '\n' + t('app.js'));
