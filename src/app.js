@@ -15,7 +15,7 @@ const DEFAULTS = {
   teams: 3, stages: 4, questions: 5, minutes: 5,
   doseMode: 'random', doses: [15, 25, 40], fixed: 25,
   wrong: 'none', wrongPct: 10,
-  start: 0, mustUse: true, preview: true, motion: true, penHigh: 1, penTox: 1.5,
+  start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', penHigh: 1, penTox: 1.5,
   // حد النقص الحاد، بداية الموزون، نهاية الموزون، بداية السمية
   ranges: [[10, 30, 50, 70], [200, 500, 800, 1100], [30, 90, 130, 180], [15, 40, 65, 90]],
 };
@@ -238,7 +238,7 @@ addEventListener('resize', () => scales.forEach(measure));
 
 /* ---------- screens ---------- */
 let board = [], demo, winScale, rainOn = 0;
-function show(phase) {
+function show(phase, live) {
   S.phase = phase; select(null);
   for (const id of ['start', 'play', 'end']) $('#' + id).hidden = id !== phase;
   if (demo) { dropScale(demo); demo = null; }
@@ -255,7 +255,7 @@ function show(phase) {
     } });
   }
   if (phase === 'play') buildBoard();
-  if (phase === 'end') buildEnd();
+  if (phase === 'end') buildEnd(live);
   save();
 }
 function buildBoard() {
@@ -315,43 +315,44 @@ $('#gApply').onclick = () => {
   if (notes[0]) toast(notes[0]);
   if (!REDUCED) board.forEach((sc, i) => { const c = $$('.cap', sc.el); if (c.length) gsap.from(c, { y: -30, opacity: 0, duration: .45, ease: 'power3.out', stagger: .06, delay: .15 + i * .1, clearProps: 'all' }); });
 };
-$('#next').onclick = () => S.stage >= cfg.stages ? show('end') : openGrade();
+$('#next').onclick = () => S.stage >= cfg.stages ? show('end', true) : openGrade();
 
 /* ---------- results ---------- */
-function buildEnd() {
-  const r = [...active()].sort(cmp), wins = r.filter(t => cmp(t, r[0]) === 0), w = r[0];
+function buildEnd(live) {
+  const { r, pos, wins } = ranking(), w = r[0];
   $('#winName').textContent = wins.map(t => t.name).join(' و');
   $('#winWhy').textContent = wins.length > 1 ? `تعادل كامل بنسبة ${total(w)}%` : `توازن ${total(w)}%، و${balanced(w)} من 4 فيتامينات موزونة`;
-  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + r.findIndex(x => cmp(x, t) === 0)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
+  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + pos(t)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
   winScale = makeScale($('#winBoard'), w, { onDrop() { } });
-  sfx.win();
-  if (REDUCED) return;
-  winScale.vs.forEach(v => { v.level = 0; });
-  // announce from last place up to the winner
-  gsap.timeline({ defaults: { ease: 'power3.out' } })
-    .from($$('#ranks li').reverse(), { opacity: 0, x: 40, duration: .5, stagger: .55 })
-    .from('.winner .crown', { opacity: 0, y: -60, duration: .7 }, '-=.1')
-    .from('#winName', { opacity: 0, filter: 'blur(14px)', scale: .94, duration: .8 }, '<.15')
-    .from('#winWhy', { opacity: 0, duration: .4 }, '<.4').call(rain, null, '<');
+  // a reload or settings change goes straight to the table; only the announce button plays the show
+  if (live) REDUCED ? sfx.win() : ceremony();
 }
-function rain() {
-  if (S.phase !== 'end') return;
-  const cv = $('#rain'), c = cv.getContext('2d'), me = rainOn = Math.random(); cv.width = cv.clientWidth; cv.height = cv.clientHeight;
-  const P = Array.from({ length: 70 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height * 1.2 - 40, v: 2 + Math.random() * 3.5, a: Math.random() * 6, w: (Math.random() - .5) * .09, s: 8 + Math.random() * 9, h: VITS[Math.random() * 4 | 0].hue }));
-  const fall = stepper();
+function finale() {
+  winScale.vs.forEach(v => { v.level = 0; }); rain();
+  gsap.timeline({ defaults: { ease: 'power3.out' } })
+    .from('.winner', { opacity: 0, y: 30, duration: .7, clearProps: 'all' })
+    .from('#ranks li', { opacity: 0, x: 40, duration: .5, stagger: .12, clearProps: 'all' }, '<.15');
+}
+const rain = () => pills($('#rain'), (w, h) => Array.from({ length: 70 }, () => ({ x: Math.random() * w, y: -Math.random() * h * 1.2 - 40, v: 2 + Math.random() * 3.5, a: Math.random() * 6, w: (Math.random() - .5) * .09, s: 8 + Math.random() * 9 })), 0);
+// falling capsules; the canvas is capped so 4K screens stay smooth, and the loop ends when the last one lands
+function pills(cv, make, gravity) {
+  const c = cv.getContext('2d'), me = rainOn = Math.random(), z = Math.min(1, 1600 / cv.clientWidth); cv.width = cv.clientWidth * z; cv.height = cv.clientHeight * z;
+  const P = make(cv.width, cv.height).map(p => ({ vx: 0, ...p, c: `oklch(${VITS[Math.random() * 4 | 0].hue.join(' ')})` })), fall = stepper();
   requestAnimationFrame(function go(now) {
-    const n = fall(now);
-    c.clearRect(0, 0, cv.width, cv.height); if (rainOn !== me) return; let live = 0;
+    if (rainOn !== me) { if (!rainOn) c.clearRect(0, 0, cv.width, cv.height); return; }
+    const n = fall(now); let live = 0; c.clearRect(0, 0, cv.width, cv.height);
     for (const p of P) {
-      p.y += p.v * n; p.a += p.w * n; if (p.y > cv.height + 40) continue; live++;
-      c.save(); c.translate(p.x, p.y); c.rotate(p.a);
-      c.beginPath(); c.roundRect(-p.s * 1.3, -p.s / 2, p.s * 2.6, p.s, p.s / 2); c.clip();
-      c.fillStyle = '#f6fbf8'; c.fillRect(-p.s * 1.3, -p.s, p.s * 1.3, p.s * 2); c.fillStyle = `oklch(${p.h.join(' ')})`; c.fillRect(0, -p.s, p.s * 1.3, p.s * 2); c.restore();
+      p.v += gravity * n; p.y += p.v * n; p.x += p.vx * n; p.a += p.w * n; if (p.y > cv.height + 40) continue; live++;
+      const cos = Math.cos(p.a), sin = Math.sin(p.a), r = p.s / 2; c.setTransform(cos, sin, -sin, cos, p.x, p.y);
+      c.fillStyle = '#f6fbf8'; c.beginPath(); c.roundRect(-p.s * 1.3, -r, p.s * 1.3, p.s, [r, 0, 0, r]); c.fill();
+      c.fillStyle = p.c; c.beginPath(); c.roundRect(0, -r, p.s * 1.3, p.s, [0, r, r, 0]); c.fill();
     }
+    c.setTransform(1, 0, 0, 1, 0, 0);
     if (live) requestAnimationFrame(go);
   });
 }
 
+/*SHOW*/
 /* ---------- timer ---------- */
 let left = 0, endAt = 0, tick = 0;
 function drawTimer() {
@@ -398,6 +399,9 @@ function fillSettings(c, names) {
     ${check('preview', c.preview, 'معاينة مستوى السائل قبل الإسقاط', 'خط متقطع يبيّن أين سيصل السائل')}
     ${check('motion', c.motion, 'المؤثرات الحركية', 'أوقفها إن كان الجهاز بطيئًا أو كانت الحركة تزعج الحضور')}</div>
     <div class="fields">${num('start', 'مستوى البداية %', c.start, 0, 100, 1, 'يطبق عند بدء مسابقة جديدة')}${num('penHigh', 'شدة خصم الزيادة', c.penHigh, 0, 5, .1)}${num('penTox', 'شدة خصم السمية', c.penTox, 0, 5, .1)}</div></section>
+  <section><h3>إعلان النتائج</h3><div class="opts">
+    ${radio('pace', 'auto', c.pace, 'تلقائي', 'يمضي المشهد وحده من المركز الأخير إلى البطل')}
+    ${radio('pace', 'tap', c.pace, 'بإشارة المقدّم', 'يتوقف قبل كل كشف حتى تضغط على الشاشة أو المسافة أو جهاز التقليب')}</div></section>
   <section><h3>الأسئلة والإجابات</h3><details><summary>افتح لتحرير الأسئلة (تظهر الإجابات على الشاشة)</summary>
     <small>سطر لكل سؤال بهذا الشكل: السؤال | الإجابة. واترك سطرًا فارغًا بين كل مرحلة وأخرى. تُحفظ في هذا المتصفح فقط.</small>
     <textarea name="qs" rows="12" aria-label="الأسئلة والإجابات">${esc(qsText(c.qs))}</textarea></details></section>
@@ -416,7 +420,7 @@ $('#sForm').onsubmit = e => {
   if (wrong >= 0) { f.elements[`r${wrong}0`].focus(); return err(`نطاقات ${VITS[wrong].name} يجب أن تكون تصاعدية`); }
   const stages = n('stages');
   if (S.phase === 'play' && stages < S.stage) { f.elements.stages.focus(); return err(`اكتملت ${S.stage} مراحل، فلا يمكن اختيار عدد أقل`); }
-  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
   S.teams.forEach((t, i) => t.name = f.elements['name' + i].value.trim() || t.name);
   applyMotion(); $('#settings').close(); if (!tick) resetTimer(); show(S.phase); toast('حُفظت الإعدادات');
 };
@@ -439,7 +443,7 @@ const paintSound = () => { $('[data-act=sound] use').setAttribute('href', sound 
 const acts = {
   settings() { typedNames(); fillSettings(cfg, S.teams.map(t => t.name)); $('#settings').showModal(); },
   theme() { LIGHT = !LIGHT; paintTheme(); save(); },
-  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'),
+  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'), replay: () => show('end', true), skip: () => closeShow(),
   sound() { sound = !sound; paintSound(); sfx.pick(); save(); toast(sound ? 'الصوت يعمل' : 'الصوت مغلق'); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('اضغط F11 لملء الشاشة')),
   async new() {

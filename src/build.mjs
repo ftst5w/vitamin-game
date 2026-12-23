@@ -13,7 +13,7 @@ const page = questions => t('index.html')
   .replace('%ICON180%', 'data:image/png;base64,' + b('icon-180.png'))
   .replace('/*CSS*/', () => css)
   .replace('/*GSAP*/', () => t('assets/gsap.min.js'))
-  .replace('/*APP*/', () => t(questions) + '\n' + t('vessel.js') + '\n' + t('app.js'));
+  .replace('/*APP*/', () => t(questions) + '\n' + t('vessel.js') + '\n' + t('app.js').replace('/*SHOW*/', () => t('show.js')));
 w(new URL('../index.html', d), page('questions.js'));
 if (existsSync(new URL('questions.local.js', d))) {
   w(new URL('../فيتامينك موزون - النسخة الجديدة.html', d), page('questions.local.js'));

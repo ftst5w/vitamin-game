@@ -161,6 +161,57 @@ input:focus{outline:3px solid var(--accent);outline-offset:0}
 #ranks .pct{font-size:2.4rem;font-weight:800;direction:ltr}
 #ranks .chips{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:.5rem}
 
+/* the announcement: always a dark theatre, whatever the theme. Sizes are in container units so any screen works */
+#show{
+  --ink:oklch(.975 .012 160);--brass:oklch(.83 .085 86);--brass-d:oklch(.6 .085 76);--metal:var(--brass);--line:oklch(.47 .06 166);--raise:oklch(.335 .062 166);
+  position:fixed;inset:0;z-index:15;overflow:hidden;container-type:size;color:var(--ink);background:radial-gradient(ellipse at 50% 60%,oklch(.27 .06 166),oklch(.13 .035 167) 75%);outline:0;user-select:none;-webkit-user-select:none}
+#show>*,#show .cam>*{position:absolute}
+#show .cam,.flash,#sparks{inset:0}
+#sparks{width:100%;height:100%;pointer-events:none}
+.flash{background:oklch(.98 .02 90);pointer-events:none}
+.cones{inset:0}
+.cones i{position:absolute;top:-6cqh;left:50%;width:70cqh;height:125cqh;margin-left:-35cqh;transform-origin:50% 0;background:linear-gradient(oklch(.95 .06 90/.3),transparent 85%);clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);animation:sweep 7s ease-in-out infinite alternate;will-change:transform}
+.cones i+i{animation-name:sweep2}
+@keyframes sweep{from{transform:translateX(-42cqw) rotate(-34deg)}to{transform:translateX(-42cqw) rotate(-12deg)}}
+@keyframes sweep2{from{transform:translateX(42cqw) rotate(14deg)}to{transform:translateX(42cqw) rotate(36deg)}}
+#show .title{inset:0;display:grid;place-items:center;text-align:center;font-size:min(15cqh,13cqw);font-weight:800}
+.place{top:6.5cqh;inset-inline:0;text-align:center;font-size:min(6.6cqh,8cqw);font-weight:800;line-height:1.3;color:var(--brass)}
+.pill{--h:18cqh;--w:15.5cqh;top:calc(52cqh - var(--h));left:calc(50% - var(--w)/2);width:var(--w);height:calc(var(--h)*2);will-change:transform}
+.pill i,.mini{display:block;background-image:linear-gradient(90deg,rgb(0 0 0/.34),transparent 30%,rgb(255 255 255/.5) 36%,rgb(255 255 255/.12) 46%,transparent 60%,rgb(0 0 0/.36))}
+.pill i{height:50%;will-change:transform}
+.lid{background-color:var(--pc);border-radius:99cqh 99cqh 0 0}
+.cup{background-color:oklch(.97 .01 160);border-radius:0 0 99cqh 99cqh}
+.glow{top:22cqh;left:calc(50% - 55cqh);width:110cqh;height:60cqh;background:radial-gradient(closest-side,oklch(.9 .09 88/.4),transparent)}
+.rays{top:calc(52cqh - 90cqmax);left:calc(50% - 90cqmax);width:180cqmax;height:180cqmax;background:repeating-conic-gradient(oklch(.88 .09 88/.13) 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 5%,transparent 62%);mask:radial-gradient(closest-side,#000 5%,transparent 62%);will-change:transform}
+.card{top:52cqh;left:5cqw;right:5cqw;height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.card>*{flex:none}
+.card strong{width:100%;font-weight:800;line-height:1.25;text-wrap:balance}
+.card b{font-size:min(8cqh,13cqw);font-weight:800;line-height:1.2;color:var(--brass)}
+.card p{font-size:min(3.4cqh,4.4cqw);font-weight:600;line-height:1.4}
+.show-crown{top:8cqh;left:calc(50% - 7cqh);width:14cqh;height:9.4cqh;fill:var(--brass);stroke:var(--brass);will-change:transform}
+.duel{--W:min(66cqw,110cqh);top:0;bottom:0;left:calc(50% - var(--W)/2);width:var(--W);will-change:transform}
+.duel>*{position:absolute}
+.g-post{top:25cqh;height:56cqh;left:calc(50% - .7cqh);width:1.4cqh;background:linear-gradient(90deg,var(--brass-d),var(--brass) 45%,var(--brass-d))}
+.g-base{top:81cqh;left:34%;width:32%;height:1.8cqh;border-radius:9cqh 9cqh 0 0;background:linear-gradient(var(--brass),var(--brass-d))}
+.g-beam{top:24cqh;left:0;width:100%;height:2.2cqh;background:linear-gradient(var(--brass),var(--brass-d));clip-path:polygon(0 32%,50% 0,100% 32%,100% 68%,50% 100%,0 68%);will-change:transform}
+.g-pivot{top:22.6cqh;left:calc(50% - 2.5cqh);width:5cqh;height:5cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,oklch(.95 .05 90),var(--brass) 45%,var(--brass-d))}
+.pan{top:25cqh;width:44%;display:flex;flex-direction:column;align-items:center;text-align:center;will-change:transform}
+.pan:nth-of-type(5){left:-21%}.pan:nth-of-type(6){left:77%}
+.pan::before{content:"";width:2px;height:7cqh;background:var(--brass)}
+.mini{width:9.5cqh;height:22cqh;border-radius:99cqh;background-color:var(--pc);position:relative;overflow:hidden}
+.mini::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(90deg,rgb(0 0 0/.3),transparent 30%,transparent 60%,rgb(0 0 0/.3)),oklch(.97 .01 160)}
+.pan strong{width:100%;margin-top:1.2cqh;font-weight:800;line-height:1.3;text-wrap:balance}
+.shelf{bottom:2.5cqh;inset-inline:1rem;display:flex;justify-content:center;gap:min(4cqw,4rem);list-style:none;padding:0;font-size:max(12px,min(2.9cqh,3.6cqw));font-weight:700}
+.shelf li{display:flex;align-items:baseline;gap:.6em;min-width:0}
+.shelf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf b{font-size:1.4em;font-weight:800;color:var(--brass);line-height:1.3}
+.said{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.go{bottom:9cqh;inset-inline:0;text-align:center;font-size:max(13px,min(2.8cqh,4cqw));font-weight:600;opacity:0;transition:opacity .3s}
+.wait{cursor:pointer}.wait .go{opacity:1}
+#show>.btn{top:1.2rem;inset-inline-end:1.4rem;padding:.4rem 1.2rem;font-size:1.1rem;min-height:36px}
+@container (max-aspect-ratio:1/1){.shelf{bottom:1.4cqh}.shelf li{flex-direction:column;align-items:center;gap:0;flex:0 1 32%;text-align:center;line-height:1.3}.shelf span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.place{top:max(6.5cqh,62px)}.show-crown{top:9.5cqh;left:calc(50% - 5cqh);width:10cqh;height:6.7cqh}.pan{width:52%}.pan:nth-of-type(5){left:-25%}.pan:nth-of-type(6){left:73%}}
+.calm [data-act=replay]{display:none}
+
 /* dialogs */
 dialog{border:0;padding:0;color:var(--ink);background:var(--bg);margin:auto;border-radius:2rem;max-width:calc(100vw - 2rem);max-height:calc(100dvh - 2rem);opacity:0;transform:translateY(1rem);transition:opacity .25s var(--out),transform .35s var(--out),overlay .25s allow-discrete,display .25s allow-discrete}
 dialog[open]{opacity:1;transform:none}
@@ -341,8 +392,29 @@ if (!(window.CSS && CSS.supports && CSS.supports('color', 'oklch(0.5 0.1 160)') 
   <canvas id="rain" aria-hidden="true"></canvas>
   <section class="winner"><svg class="crown"><use href="#i-crown"/></svg><h2 id="winName"></h2><p id="winWhy"></p><div id="winBoard"></div></section>
   <section class="ranks"><h3>الترتيب النهائي</h3><ol id="ranks"></ol>
-    <div class="row"><button class="btn primary" data-act="new">مسابقة جديدة</button><button class="btn" data-act="back">العودة إلى الموازين</button></div></section>
+    <div class="row"><button class="btn primary" data-act="new">مسابقة جديدة</button><button class="btn" data-act="replay">أعد مشهد الإعلان</button><button class="btn" data-act="back">العودة إلى الموازين</button></div></section>
 </main>
+
+<section id="show" tabindex="-1" aria-label="إعلان النتائج" hidden>
+  <div class="cones" aria-hidden="true"><i></i><i></i></div>
+  <div class="cam" aria-hidden="true">
+    <div class="rays"></div>
+    <div class="duel"><div class="g-post"></div><div class="g-beam"></div><div class="g-pivot"></div><div class="g-base"></div>
+      <div class="pan"><i class="mini"></i><strong></strong></div><div class="pan"><i class="mini"></i><strong></strong></div></div>
+    <div class="glow"></div>
+    <div class="pill"><i class="lid"></i><i class="cup"></i></div>
+    <div class="card"><strong></strong><b dir="ltr"></b><p></p></div>
+    <svg class="show-crown"><use href="#i-crown"/></svg>
+  </div>
+  <canvas id="sparks" aria-hidden="true"></canvas>
+  <div class="title" aria-hidden="true">لحظة الميزان</div>
+  <div class="place" aria-hidden="true"></div>
+  <ol class="shelf" aria-hidden="true"></ol>
+  <div class="flash"></div>
+  <p class="said" aria-live="polite"></p>
+  <p class="go" aria-hidden="true">اضغط للكشف</p>
+  <button class="btn" data-act="skip">تخطَّ المشهد</button>
+</section>
 
 <dialog id="grade" aria-labelledby="gTitle"><form method="dialog">
   <header><h2 id="gTitle"></h2><button type="button" class="btn" id="showAns">أظهر الإجابات</button><button type="button" class="icon" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>
@@ -516,7 +588,7 @@ const DEFAULTS = {
   teams: 3, stages: 4, questions: 5, minutes: 5,
   doseMode: 'random', doses: [15, 25, 40], fixed: 25,
   wrong: 'none', wrongPct: 10,
-  start: 0, mustUse: true, preview: true, motion: true, penHigh: 1, penTox: 1.5,
+  start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', penHigh: 1, penTox: 1.5,
   // حد النقص الحاد، بداية الموزون، نهاية الموزون، بداية السمية
   ranges: [[10, 30, 50, 70], [200, 500, 800, 1100], [30, 90, 130, 180], [15, 40, 65, 90]],
 };
@@ -739,7 +811,7 @@ addEventListener('resize', () => scales.forEach(measure));
 
 /* ---------- screens ---------- */
 let board = [], demo, winScale, rainOn = 0;
-function show(phase) {
+function show(phase, live) {
   S.phase = phase; select(null);
   for (const id of ['start', 'play', 'end']) $('#' + id).hidden = id !== phase;
   if (demo) { dropScale(demo); demo = null; }
@@ -756,7 +828,7 @@ function show(phase) {
     } });
   }
   if (phase === 'play') buildBoard();
-  if (phase === 'end') buildEnd();
+  if (phase === 'end') buildEnd(live);
   save();
 }
 function buildBoard() {
@@ -816,42 +888,184 @@ $('#gApply').onclick = () => {
   if (notes[0]) toast(notes[0]);
   if (!REDUCED) board.forEach((sc, i) => { const c = $$('.cap', sc.el); if (c.length) gsap.from(c, { y: -30, opacity: 0, duration: .45, ease: 'power3.out', stagger: .06, delay: .15 + i * .1, clearProps: 'all' }); });
 };
-$('#next').onclick = () => S.stage >= cfg.stages ? show('end') : openGrade();
+$('#next').onclick = () => S.stage >= cfg.stages ? show('end', true) : openGrade();
 
 /* ---------- results ---------- */
-function buildEnd() {
-  const r = [...active()].sort(cmp), wins = r.filter(t => cmp(t, r[0]) === 0), w = r[0];
+function buildEnd(live) {
+  const { r, pos, wins } = ranking(), w = r[0];
   $('#winName').textContent = wins.map(t => t.name).join(' و');
   $('#winWhy').textContent = wins.length > 1 ? `تعادل كامل بنسبة ${total(w)}%` : `توازن ${total(w)}%، و${balanced(w)} من 4 فيتامينات موزونة`;
-  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + r.findIndex(x => cmp(x, t) === 0)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
+  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + pos(t)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
   winScale = makeScale($('#winBoard'), w, { onDrop() { } });
-  sfx.win();
-  if (REDUCED) return;
-  winScale.vs.forEach(v => { v.level = 0; });
-  // announce from last place up to the winner
-  gsap.timeline({ defaults: { ease: 'power3.out' } })
-    .from($$('#ranks li').reverse(), { opacity: 0, x: 40, duration: .5, stagger: .55 })
-    .from('.winner .crown', { opacity: 0, y: -60, duration: .7 }, '-=.1')
-    .from('#winName', { opacity: 0, filter: 'blur(14px)', scale: .94, duration: .8 }, '<.15')
-    .from('#winWhy', { opacity: 0, duration: .4 }, '<.4').call(rain, null, '<');
+  // a reload or settings change goes straight to the table; only the announce button plays the show
+  if (live) REDUCED ? sfx.win() : ceremony();
 }
-function rain() {
-  if (S.phase !== 'end') return;
-  const cv = $('#rain'), c = cv.getContext('2d'), me = rainOn = Math.random(); cv.width = cv.clientWidth; cv.height = cv.clientHeight;
-  const P = Array.from({ length: 70 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height * 1.2 - 40, v: 2 + Math.random() * 3.5, a: Math.random() * 6, w: (Math.random() - .5) * .09, s: 8 + Math.random() * 9, h: VITS[Math.random() * 4 | 0].hue }));
-  const fall = stepper();
+function finale() {
+  winScale.vs.forEach(v => { v.level = 0; }); rain();
+  gsap.timeline({ defaults: { ease: 'power3.out' } })
+    .from('.winner', { opacity: 0, y: 30, duration: .7, clearProps: 'all' })
+    .from('#ranks li', { opacity: 0, x: 40, duration: .5, stagger: .12, clearProps: 'all' }, '<.15');
+}
+const rain = () => pills($('#rain'), (w, h) => Array.from({ length: 70 }, () => ({ x: Math.random() * w, y: -Math.random() * h * 1.2 - 40, v: 2 + Math.random() * 3.5, a: Math.random() * 6, w: (Math.random() - .5) * .09, s: 8 + Math.random() * 9 })), 0);
+// falling capsules; the canvas is capped so 4K screens stay smooth, and the loop ends when the last one lands
+function pills(cv, make, gravity) {
+  const c = cv.getContext('2d'), me = rainOn = Math.random(), z = Math.min(1, 1600 / cv.clientWidth); cv.width = cv.clientWidth * z; cv.height = cv.clientHeight * z;
+  const P = make(cv.width, cv.height).map(p => ({ vx: 0, ...p, c: `oklch(${VITS[Math.random() * 4 | 0].hue.join(' ')})` })), fall = stepper();
   requestAnimationFrame(function go(now) {
-    const n = fall(now);
-    c.clearRect(0, 0, cv.width, cv.height); if (rainOn !== me) return; let live = 0;
+    if (rainOn !== me) { if (!rainOn) c.clearRect(0, 0, cv.width, cv.height); return; }
+    const n = fall(now); let live = 0; c.clearRect(0, 0, cv.width, cv.height);
     for (const p of P) {
-      p.y += p.v * n; p.a += p.w * n; if (p.y > cv.height + 40) continue; live++;
-      c.save(); c.translate(p.x, p.y); c.rotate(p.a);
-      c.beginPath(); c.roundRect(-p.s * 1.3, -p.s / 2, p.s * 2.6, p.s, p.s / 2); c.clip();
-      c.fillStyle = '#f6fbf8'; c.fillRect(-p.s * 1.3, -p.s, p.s * 1.3, p.s * 2); c.fillStyle = `oklch(${p.h.join(' ')})`; c.fillRect(0, -p.s, p.s * 1.3, p.s * 2); c.restore();
+      p.v += gravity * n; p.y += p.v * n; p.x += p.vx * n; p.a += p.w * n; if (p.y > cv.height + 40) continue; live++;
+      const cos = Math.cos(p.a), sin = Math.sin(p.a), r = p.s / 2; c.setTransform(cos, sin, -sin, cos, p.x, p.y);
+      c.fillStyle = '#f6fbf8'; c.beginPath(); c.roundRect(-p.s * 1.3, -r, p.s * 1.3, p.s, [r, 0, 0, r]); c.fill();
+      c.fillStyle = p.c; c.beginPath(); c.roundRect(0, -r, p.s * 1.3, p.s, [0, r, r, 0]); c.fill();
     }
+    c.setTransform(1, 0, 0, 1, 0, 0);
     if (live) requestAnimationFrame(go);
   });
 }
+
+/* ---------- the announcement: last place up, a duel on the great balance, the champion, then second ---------- */
+// Only transforms and opacity move, plus one small canvas that sleeps when empty, so weak laptops keep up.
+const PLACE = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+let showTl = null;
+const ranking = () => {
+  const r = [...active()].sort(cmp), pos = t => r.findIndex(x => cmp(x, t) === 0);
+  return { r, pos, wins: r.filter(t => pos(t) === 0) };
+};
+function whyWon({ r, wins }) {
+  const [w, x] = r, base = `${balanced(w)} من 4 فيتامينات موزونة`;
+  if (wins.length > 1) return 'تعادل كامل في كل شيء';
+  if (total(w) !== total(x)) return base;
+  return balanced(w) !== balanced(x) ? `حسمها التوازن: ${base}` : w.right !== x.right ? `حسمتها الإجابات الصحيحة: ${w.right} مقابل ${x.right}` : 'حسمها جزء من الواحد بالمئة';
+}
+Object.assign(sfx, {
+  thump: (v = .3) => { tone(95, 0, .22, 'sine', v, 42); tone(60, .02, .3, 'triangle', v * .7, 34); },
+  creak: () => tone(150, 0, .35, 'triangle', .06, 118),
+  open: () => { tone(110, 0, .6, 'sine', .3, 45); [392, 523, 659].forEach((f, i) => tone(f, .04 + i * .05, .6, 'triangle', .1)); },
+  boom: () => { tone(120, 0, 1.4, 'sine', .4, 28); tone(70, 0, 1, 'triangle', .3, 30); },
+});
+
+function ceremony() {
+  const box = $('#show'), q = s => $(s, box), rank = ranking(), { r, pos, wins } = rank;
+  const hue = t => VITS[S.teams.indexOf(t)].hue, colour = t => `oklch(${hue(t).join(' ')})`;
+  const [place, pill, lid, cup, glow, card, name, pct, note, crownEl, rays, duel, beam, flash, cam, cones, title] =
+    ['.place', '.pill', '.lid', '.cup', '.glow', '.card', '.card strong', '.card b', '.card p', '.show-crown', '.rays', '.duel', '.g-beam', '.flash', '.cam', '.cones', '.title'].map(q);
+  const pans = $$('.pan', box), tap = cfg.pace === 'tap';
+  // the winner's side is random, so the audience cannot guess it from the seating
+  const side = Math.random() < .5 ? 0 : 1, tilt = { a: 0 };
+  const lean = () => {
+    beam.style.transform = `rotate(${tilt.a}deg)`; const s = Math.sin(tilt.a * Math.PI / 180) / 2;
+    pans.forEach((p, i) => p.style.transform = `translateY(calc(var(--W) * ${(i ? s : -s).toFixed(4)}))`);
+  };
+  const fit = (el, max, high) => { let f = max; el.style.fontSize = f + 'px'; while (f > 14 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > high)) el.style.fontSize = (f *= .94) + 'px'; };
+  const say = t => q('.said').textContent = t;
+  const boom = (n, y = .52, power = 1) => pills($('#sparks'), (w, h) => Array.from({ length: n }, () => {
+    const a = Math.random() * 6.28, v = (3 + Math.random() * 13) * power * h / 900;
+    return { x: w / 2, y: h * y, vx: Math.cos(a) * v * 1.5, v: Math.sin(a) * v - 5 * power * h / 900, a: a, w: (Math.random() - .5) * .3, s: (6 + Math.random() * 9) * Math.max(.6, h / 900) };
+  }), .2);
+
+  $('#end').inert = true; box.hidden = false; box.classList.remove('wait'); box.focus();
+  q('.shelf').innerHTML = ''; say('');
+  gsap.set([place, pill, card, crownEl, rays, duel, flash, glow, title], { opacity: 0 });
+  gsap.set(cam, { scale: 1 }); lean();
+
+  const tl = showTl = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: closeShow });
+  const from = (el, a, b, at) => tl.fromTo(el, a, { ...b, immediateRender: false }, at);
+  // presenter-paced mode: the scene holds its breath until a tap or a clicker press
+  const hold = () => { if (tap) tl.addPause(tl.duration(), () => box.classList.add('wait')); };
+  const shelve = (t, p) => { const li = document.createElement('li'); li.style.order = p; li.innerHTML = `<b>${p + 1}</b><span>${esc(t.name)}</span>`; q('.shelf').append(li); gsap.from(li, { opacity: 0, y: 20, duration: .4 }); };
+
+  const dress = (label, who, tone, text, champ) => {
+    const h = box.clientHeight;
+    place.textContent = label; pill.style.setProperty('--pc', tone); name.textContent = who; pct.textContent = '0%'; note.textContent = text; note.hidden = !text;
+    box.classList.toggle('champ', champ); fit(name, Math.min(h * (champ ? .125 : .1), box.clientWidth * .13), h * (champ ? .16 : .15));
+    gsap.set([lid, cup], { yPercent: 0, rotation: 0, opacity: 1 }); gsap.set([card, glow], { opacity: 0 });
+  };
+  const open = (at, value, by, big) => {
+    const n = { v: 0 };
+    tl.to(lid, { yPercent: -by, rotation: -6, duration: .8, ease: 'expo.out' }, at).to(cup, { yPercent: by, rotation: 5, duration: .8, ease: 'expo.out' }, at);
+    from(glow, { opacity: 0, scale: .2 }, { opacity: 1, scale: 1, duration: .7 }, at);
+    from(card, { opacity: 0, scale: .55 }, { opacity: 1, scale: 1, duration: .6, ease: `back.out(${big ? 1.9 : 1.4})` }, at + .06);
+    tl.to(n, { v: value, duration: big ? 1.3 : .8, ease: 'power2.out', onUpdate: () => pct.textContent = Math.round(n.v) + '%' }, at + .15);
+  };
+  const clear = (t, p) => tl.to([card, lid, cup, glow, place, crownEl, rays], { opacity: 0, duration: .35, ease: 'power1.in' }).call(() => { if (t) shelve(t, p); }).to({}, { duration: .25 });
+
+  function reveal(t) {
+    const p = pos(t), label = 'المركز ' + PLACE[p];
+    tl.call(dress, [label, t.name, colour(t), '', false]).set(crownEl, { opacity: 0 });
+    from(place, { opacity: 0, yPercent: 70 }, { opacity: 1, yPercent: 0, duration: .5 });
+    from(pill, { opacity: 1, yPercent: -260, rotation: -34, scaleX: 1, scaleY: 1 }, { opacity: 1, yPercent: 0, rotation: 0, duration: .55, ease: 'power2.in' }, '<.15');
+    tl.call(() => { sfx.thump(); });
+    from(pill, { scaleX: 1.14, scaleY: .82 }, { scaleX: 1, scaleY: 1, duration: .55, ease: 'elastic.out(1.1,.42)' });
+    hold();
+    // the capsule knocks from inside, each time sooner, then goes silent
+    for (const [d, a] of [[.42, 4], [.3, 6], [.2, 8]]) tl.call(sfx.thump, [.16]).to(pill, { keyframes: { rotation: [0, -a, a * .8, 0] }, duration: d, ease: 'none' });
+    tl.to({}, { duration: .4 }).call(() => { sfx.open(); boom(26); say(`${label}: ${t.name}، ${total(t)}%`); });
+    open(tl.duration(), total(t), 80, false);
+    tl.to({}, { duration: 1.7 }); clear(t, p);
+  }
+
+  // opening: house lights down, two beams search the dark
+  from(cones, { opacity: 0 }, { opacity: 1, duration: .8 });
+  from(title, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .8 }, '<.2');
+  tl.call(sfx.thump).to({}, { duration: .9 }).to(title, { opacity: 0, scale: 1.08, duration: .4, ease: 'power1.in' });
+
+  r.slice(Math.max(2, wins.length)).reverse().forEach(reveal);
+
+  const two = side ? [r[1], r[0]] : [r[0], r[1]], tie = wins.length > 1, end = side ? 9 : -9;
+  if (wins.length < 3) {
+    tl.call(() => {
+      place.textContent = 'بقي فريقان';
+      pans.forEach((p, i) => { p.style.setProperty('--pc', colour(two[i])); const n = $('strong', p); n.textContent = two[i].name; fit(n, Math.min(box.clientHeight * .055, box.clientWidth * .06), box.clientHeight * .13); p.style.opacity = 1; });
+      tilt.a = 0; lean(); say(`بقي فريقان: ${r[0].name} و${r[1].name}`);
+    });
+    from(place, { opacity: 0, yPercent: 70 }, { opacity: 1, yPercent: 0, duration: .5 });
+    from(duel, { opacity: 0, yPercent: 12 }, { opacity: 1, yPercent: 0, duration: .8 }, '<.1');
+    from(pans.map(p => $('.mini', p)), { opacity: 0, yPercent: -160 }, { opacity: 1, yPercent: 0, duration: .5, ease: 'power2.in', stagger: .35 }, '<.5');
+    from(pans.map(p => $('strong', p)), { opacity: 0 }, { opacity: 1, duration: .3, stagger: .35 }, '<.5');
+    tl.call(() => { place.textContent = 'من ترجح كفّته؟'; sfx.thump(); });
+    // the balance cannot decide: long, shorter, shorter, silence, verdict. The push-in grows with the pressure.
+    const swings = [[6, 1.1], [-7, .95], [6, .75], [-5, .6], [4, .45], [-3, .35], [0, .5]];
+    tl.to(cam, { scale: 1.1, duration: 4.7, ease: 'power1.in' }, 'swing');
+    swings.forEach(([a, d], i) => tl.call(i % 2 ? sfx.creak : sfx.thump, [.2], i ? '>' : 'swing').to(tilt, { a, duration: d, ease: 'sine.inOut', onUpdate: lean }, '<'));
+    tl.to(cones, { opacity: .25, duration: .5 }, '<').to({}, { duration: tap ? .1 : 1.2 }); hold();
+    if (tie) tl.call(() => { place.textContent = 'تعادل كامل'; sfx.boom(); }).to({}, { duration: 1.6 });
+    else {
+      tl.call(sfx.boom).to(tilt, { a: end, duration: .9, ease: 'back.out(2.2)', onUpdate: lean })
+        .to(pans[1 - side], { opacity: .3, duration: .4 }, '<.1').to({}, { duration: .35 });
+    }
+  }
+
+  // the champion: a flash hides the cut from the small capsule to the great one
+  const all = wins.map(t => t.name).join(' و');
+  tl.to(flash, { opacity: 1, duration: .14, ease: 'power2.in' })
+    .call(dress, ['', all, colour(r[0]), whyWon(rank), true])
+    .set([duel, place], { opacity: 0 }).set(cam, { scale: 1 }).set(cones, { opacity: 1 })
+    .set(pill, { opacity: 1, yPercent: 0, rotation: 0, scaleX: 1, scaleY: 1 })
+    .call(() => { sfx.win(); boom(90, .5, 1.5); say(`${wins.length > 1 ? 'الأبطال' : 'البطل'}: ${all}، ${total(r[0])}%`); });
+  const at = tl.duration();
+  tl.to(flash, { opacity: 0, duration: .7 }, at); open(at, total(r[0]), 95, true);
+  from(rays, { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: 1 }, at);
+  tl.to(rays, { rotation: '+=50', duration: 5.4, ease: 'none' }, at);
+  from(crownEl, { opacity: 0, yPercent: -320, rotation: -20 }, { opacity: 1, yPercent: 0, rotation: 0, duration: .9, ease: 'bounce.out' }, at + .7);
+  tl.call(sfx.thump, [.25], at + 1.03);
+  if (wins.length < 2) { hold(); clear(r[0], 0); reveal(r[1]); }
+  tl.to(box, { opacity: 0, duration: .45, ease: 'power1.in' });
+}
+function goOn() { const b = $('#show'); if (showTl?.paused()) { b.classList.remove('wait'); showTl.play(); } }
+function closeShow() {
+  if (!showTl) return; showTl.kill(); showTl = null; rainOn = 0;
+  const b = $('#show'); b.hidden = true; gsap.set(b, { clearProps: 'opacity' }); $('#end').inert = false;
+  if (S.phase === 'end') finale();
+}
+$('#show').onclick = e => { if (!e.target.closest('button')) goOn(); };
+document.addEventListener('keydown', e => {
+  if (!showTl) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeShow(); }
+  // presentation clickers send PageDown or an arrow
+  else if ([' ', 'Enter', 'PageDown', 'ArrowRight', 'ArrowLeft', 'ArrowDown'].includes(e.key) && !e.target.closest('button')) { e.preventDefault(); goOn(); }
+});
 
 /* ---------- timer ---------- */
 let left = 0, endAt = 0, tick = 0;
@@ -899,6 +1113,9 @@ function fillSettings(c, names) {
     ${check('preview', c.preview, 'معاينة مستوى السائل قبل الإسقاط', 'خط متقطع يبيّن أين سيصل السائل')}
     ${check('motion', c.motion, 'المؤثرات الحركية', 'أوقفها إن كان الجهاز بطيئًا أو كانت الحركة تزعج الحضور')}</div>
     <div class="fields">${num('start', 'مستوى البداية %', c.start, 0, 100, 1, 'يطبق عند بدء مسابقة جديدة')}${num('penHigh', 'شدة خصم الزيادة', c.penHigh, 0, 5, .1)}${num('penTox', 'شدة خصم السمية', c.penTox, 0, 5, .1)}</div></section>
+  <section><h3>إعلان النتائج</h3><div class="opts">
+    ${radio('pace', 'auto', c.pace, 'تلقائي', 'يمضي المشهد وحده من المركز الأخير إلى البطل')}
+    ${radio('pace', 'tap', c.pace, 'بإشارة المقدّم', 'يتوقف قبل كل كشف حتى تضغط على الشاشة أو المسافة أو جهاز التقليب')}</div></section>
   <section><h3>الأسئلة والإجابات</h3><details><summary>افتح لتحرير الأسئلة (تظهر الإجابات على الشاشة)</summary>
     <small>سطر لكل سؤال بهذا الشكل: السؤال | الإجابة. واترك سطرًا فارغًا بين كل مرحلة وأخرى. تُحفظ في هذا المتصفح فقط.</small>
     <textarea name="qs" rows="12" aria-label="الأسئلة والإجابات">${esc(qsText(c.qs))}</textarea></details></section>
@@ -917,7 +1134,7 @@ $('#sForm').onsubmit = e => {
   if (wrong >= 0) { f.elements[`r${wrong}0`].focus(); return err(`نطاقات ${VITS[wrong].name} يجب أن تكون تصاعدية`); }
   const stages = n('stages');
   if (S.phase === 'play' && stages < S.stage) { f.elements.stages.focus(); return err(`اكتملت ${S.stage} مراحل، فلا يمكن اختيار عدد أقل`); }
-  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
   S.teams.forEach((t, i) => t.name = f.elements['name' + i].value.trim() || t.name);
   applyMotion(); $('#settings').close(); if (!tick) resetTimer(); show(S.phase); toast('حُفظت الإعدادات');
 };
@@ -940,7 +1157,7 @@ const paintSound = () => { $('[data-act=sound] use').setAttribute('href', sound 
 const acts = {
   settings() { typedNames(); fillSettings(cfg, S.teams.map(t => t.name)); $('#settings').showModal(); },
   theme() { LIGHT = !LIGHT; paintTheme(); save(); },
-  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'),
+  undo, timer: toggleTimer, timerReset: resetTimer, back: () => show('play'), replay: () => show('end', true), skip: () => closeShow(),
   sound() { sound = !sound; paintSound(); sfx.pick(); save(); toast(sound ? 'الصوت يعمل' : 'الصوت مغلق'); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('اضغط F11 لملء الشاشة')),
   async new() {
