@@ -2,6 +2,7 @@
 const PLACE = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
 const GOLD = rgbOf([.83, .12, 86]), PALE = [.8, .95, .87];
 let showTl = null, stage = null;
+const VO = 1; // clips are already levelled
 const ranking = () => {
   const r = [...active()].sort(cmp), pos = t => r.findIndex(x => cmp(x, t) === 0);
   return { r, pos, wins: r.filter(t => pos(t) === 0) };
@@ -18,16 +19,16 @@ const CLIPS = /*AUDIO*/{};
 const reel = { buf: {}, live: new Set() };
 async function loadReel() {
   ac ??= new AudioContext(); ac.resume();
-  if (!reel.out) { reel.out = ac.createDynamicsCompressor(); reel.gain = ac.createGain(); reel.out.connect(reel.gain).connect(ac.destination); reel.bed = ac.createGain(); reel.bed.connect(reel.out); }
+  // the commentator has a clean path of his own; crowd and impacts share one that ducks under him
+  if (!reel.gain) { reel.gain = ac.createGain(); reel.gain.connect(ac.destination); reel.fx = ac.createGain(); reel.fx.connect(ac.createDynamicsCompressor()).connect(reel.gain); }
   await Promise.all(Object.keys(CLIPS).filter(k => !reel.buf[k]).map(async k => {
     try { reel.buf[k] = await ac.decodeAudioData(Uint8Array.from(atob(CLIPS[k]), c => c.charCodeAt(0)).buffer); } catch { }
   }));
 }
-function cue(k, v = 1, rate = 1, bed) {
-  if (!reel.buf[k]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = reel.buf[k]; s.playbackRate.value = rate; g.gain.value = v;
-  s.connect(g).connect(bed ? reel.bed : reel.out); s.loop = !!bed; s.start(); reel.live.add(s); s.onended = () => reel.live.delete(s);
-  // the crowd drops under the commentator
-  if (k.startsWith('v_')) { const t = ac.currentTime, b = reel.bed.gain; b.cancelScheduledValues(t); b.setTargetAtTime(.35, t, .06); b.setTargetAtTime(1, t + s.buffer.duration, .3); }
+function cue(k, v = 1, rate = 1) {
+  if (!reel.buf[k]) return; const s = ac.createBufferSource(), g = ac.createGain(), talk = k.startsWith('v_'); s.buffer = reel.buf[k]; s.playbackRate.value = rate; g.gain.value = v;
+  s.connect(g).connect(talk ? reel.gain : reel.fx); s.start(); reel.live.add(s); s.onended = () => reel.live.delete(s);
+  if (talk) { const t = ac.currentTime, b = reel.fx.gain; b.cancelScheduledValues(t); b.setTargetAtTime(.06, t, .03); b.setTargetAtTime(1, t + s.buffer.duration - .05, .12); }
 }
 const lasts = k => reel.buf[k]?.duration ?? 1.2;
 const hush = () => { reel.live.forEach(s => { try { s.stop(); } catch { } }); reel.live.clear(); };
@@ -118,7 +119,7 @@ async function ceremony() {
   function reveal(t, how) {
     const p = pos(t), label = 'المركز ' + PLACE[p], k = 'v_p' + (p + 1), a = actor(t, { a: 0 }); X += 60; const here = X;
     const t0 = whip(here); tl.set(a, { x: here, a: 1 }, t0 - .25).set(w, { axis: 2, v: 26 }, t0);
-    tl.call(() => { place.textContent = label; w.sx = here; }, null, t0 - .1); sound(k, t0 - .1, 1.25);
+    tl.call(() => { place.textContent = label; w.sx = here; }, null, t0 - .1); sound(k, t0 - .1, VO);
     let hit;
     if (how === 0) { // meteor: tumbles in from the distance and stops in our face
       hit = t0 + 1; from(a, { z: -90, y: 14, rx: -19, rz: 1.2 }, { z: 1.5, y: 0, rx: 0, rz: 0, duration: 1, ease: 'power2.in' }, t0);
@@ -149,7 +150,7 @@ async function ceremony() {
   /* --- opening: we fly through a storm of capsules --- */
   shelf.innerHTML = ''; say(''); Object.assign(cam, { x: 0, y: 0, z: 10, tx: 0, ty: 0, tz: 0, roll: 0, fov: 72, shake: 0 });
   gsap.set(shelf, { opacity: 1 }); gsap.set([aura, place, card, crownEl, flash, count, ring, ...words, ...tags], { opacity: 0, x: 0 }); gsap.set(title, { opacity: 1, scale: 1 });
-  tl.call(cue, ['crowd', .5, 1, true], 0); sound('whoosh', 0, .8, .7); sound('v_intro', .25, 1.25);
+  sound('whoosh', 0, .8, .7); sound('v_intro', .25, VO);
   from(flash, { opacity: 1 }, { opacity: 0, duration: .5 }, 0);
   from(w, { v: 6 }, { v: 95, duration: 1.6, ease: 'power2.in' }, 0); from(cam, { roll: -.7, fov: 95 }, { roll: 0, fov: 60, duration: 1.8, ease: 'power2.inOut' }, 0);
   words.forEach((e, i) => { slam(e, .3 + i * .45, 5); tl.call(shock, [.6], .62 + i * .45); sound('hit', .6 + i * .45, .5, 1.3); });
@@ -167,19 +168,19 @@ async function ceremony() {
       racers = [A, B]; w.gateX = R; w.gateR = 4.4 + 3 * N; two.forEach((t, i) => { tags[i].textContent = t.name; fit(tags[i], Math.min(box.clientHeight * .06, box.clientWidth * .062), box.clientHeight * .14); tags[i].style.setProperty('--tc', `oklch(${VITS[S.teams.indexOf(t)].hue.join(' ')})`); });
       place.textContent = 'بقي فريقان'; say(`بقي فريقان: ${two[0].name} و${two[1].name}`);
     }, null, t0 - .1);
-    tl.set([A, B], { a: 1, y: -1, z: 0 }, t0 - .2).set(w, { axis: 1, v: 3 }, t0).to(cam, { z: 15, duration: .5 }, t0); sound('v_two', t0, 1.25);
+    tl.set([A, B], { a: 1, y: -1, z: 0 }, t0 - .2).set(w, { axis: 1, v: 3 }, t0).to(cam, { z: 15, duration: .5 }, t0); sound('v_two', t0, VO);
     slam(place, t0 + .1);
     from(A, { x: R - 26, rz: -2 }, { x: R - 3.4 * N, rz: 0, duration: .55, ease: 'back.out(1.6)' }, t0 + .15); from(B, { x: R + 26, rz: 2 }, { x: R + 3.4 * N, rz: 0, duration: .55, ease: 'back.out(1.6)' }, t0 + .5);
     [0, 1].forEach(i => { slam(tags[i], t0 + .3 + i * .35); sound('whoosh', t0 + .1 + i * .35, .5, 1.3); }); tl.set([A, B], { turn: 1.5 }, t0);
     // the hall counts down with the commentator
     let c = Math.max(at(), t0 + .1 + lasts('v_two')) + .1; tl.to(place, { opacity: 0, duration: .2 }, c - .1);
     ['3', '2', '1'].forEach((n, i) => {
-      tl.call(() => { count.textContent = n; shock(.35); }, null, c); sound('v_' + n, c, 1.3);
+      tl.call(() => { count.textContent = n; shock(.35); }, null, c); sound('v_' + n, c, VO);
       from(count, { opacity: 0, scale: 3.4 }, { opacity: 1, scale: 1, duration: .22, ease: 'power3.out' }, c); tl.to(count, { opacity: 0, scale: .4, duration: .2, ease: 'power2.in' }, c + .55);
       tl.to([A, B], { vib: .03 + i * .03, glow: i * .12, duration: .3 }, c).to(cam, { z: 14 - i * 1.4, y: -i * 1.1, duration: .5 }, c); c += .8;
     });
     // lift-off
-    const g = c; tl.to(shelf, { opacity: 0, duration: .3 }, g); light(null, g, .5); sound('v_go', g, 1.35); sound('hit', g, 1); sound('cheer', g + .1, .55);
+    const g = c; tl.to(shelf, { opacity: 0, duration: .3 }, g); light(null, g, .5); sound('v_go', g, VO); sound('hit', g, 1);
     tl.call(() => { shock(1.3); burst(R, -3, 0, 60, PALE, .9, -2); }, null, g).set([A, B], { jet: 1, vib: .05, glow: 0, turn: 4 }, g)
       .to(w, { v: 120, duration: .9, ease: 'power2.in' }, g).to(cam, { z: 16.5, y: -5, fov: 58, duration: .8 }, g);
     // [seconds, winner height, loser height, winner x, loser x, camera roll]: lead changes, a bump, another change
@@ -187,16 +188,16 @@ async function ceremony() {
     let s = g + .35;
     leg.forEach(([d, wy, ly, wx, lx, roll], i) => {
       tl.to(win, { y: wy, x: R + side * wx * (wx < 2 ? 1 : N), rz: -side * (wx < 2 ? .25 : 0), duration: d, ease: i === 2 ? 'power2.in' : 'sine.inOut' }, s).to(lose, { y: ly, x: R - side * lx * (lx < 2 ? 1 : N), rz: side * (lx < 2 ? .25 : 0), duration: d, ease: i === 2 ? 'power2.in' : 'sine.inOut' }, s).to(cam, { roll, duration: d, ease: 'sine.inOut' }, s);
-      if (i === 2) { sound('hit', s + d - .03, .9, 1.2); tl.call(() => { shock(.9); burst(R, .5, .5, 45, GOLD, .9); }, null, s + d); } else if (i) sound('whoosh', s + .1, .55, 1.15);
+      if (i === 2) { sound('hit', s + d - .03, .9, 1.2); tl.call(() => { shock(.9); burst(R, .5, .5, 45, GOLD, .9); }, null, s + d); }
       s += d;
     });
-    sound('v_lead', g + 1.15, 1.25); sound('gasp', g + 3.25, .7);
+    sound('v_lead', g + 1.15, VO);
     // the ring comes into sight, time almost stops, the loser still in front
     tl.set(w, { gate: 1, gateY: 34 }, s - .7).to(w, { gateY: 7.2, duration: 1, ease: 'power2.out' }, s - .7);
-    tl.to(w, { slow: .1, duration: .45, ease: 'power2.out' }, s).to(cam, { z: 11.5, y: -1, ty: 2, fov: 50, roll: .05, duration: 1.7, ease: 'power1.inOut' }, s).call(() => { reel.bed.gain.setTargetAtTime(.12, ac.currentTime, .1); }, null, s);
-    sound('v_close', s + .15, 1.2); tl.to(win, { y: 1.8, duration: 1.8, ease: 'power1.inOut' }, s).to(lose, { y: 2, duration: 1.8, ease: 'power1.inOut' }, s);
+    tl.to(w, { slow: .1, duration: .45, ease: 'power2.out' }, s).to(cam, { z: 11.5, y: -1, ty: 2, fov: 50, roll: .05, duration: 1.7, ease: 'power1.inOut' }, s);
+    sound('v_close', s + .15, VO); tl.to(win, { y: 1.8, duration: 1.8, ease: 'power1.inOut' }, s).to(lose, { y: 2, duration: 1.8, ease: 'power1.inOut' }, s);
     tl.call(() => { place.textContent = 'من سيصل أولًا؟'; }, null, s + .1); slam(place, s + .1); tl.to({}, { duration: .1 }, s + 1.9); hold();
-    const f = at(); tl.set(w, { slow: 1 }, f).call(() => reel.bed.gain.setTargetAtTime(1, ac.currentTime, .1), null, f); sound('whoosh', f, 1, .8); tl.to(place, { opacity: 0, duration: .15 }, f);
+    const f = at(); tl.set(w, { slow: 1 }, f); sound('whoosh', f, 1, .8); tl.to(place, { opacity: 0, duration: .15 }, f);
     if (tie) tl.to([A, B], { y: 24, duration: .5, ease: 'power2.in' }, f).to(cam, { ty: 9, duration: .5, ease: 'power2.in' }, f);
     else tl.to(win, { y: 26, duration: .5, ease: 'power2.in' }, f).set(lose, { jet: 0 }, f).to(lose, { y: -9, rz: side * 1.4, duration: .55, ease: 'power2.in' }, f).to(cam, { ty: 9, duration: .5, ease: 'power2.in' }, f).to(tags[1 - W], { opacity: .25, duration: .3 }, f);
     tl.call(() => burst(R, 7, 0, 90, GOLD, 1.2), null, f + .3);
@@ -209,20 +210,17 @@ async function ceremony() {
   tl.call(() => { racers = []; champ = hero; w.sx = C; bits.length = 0; dress(all, whyWon(rank), true); say(`${wins.length > 1 ? 'الأبطال' : 'البطل'}: ${all}، ${total(r[0])}%`); }, null, z)
     .set([place, ...tags], { opacity: 0 }, z).set(shelf, { opacity: 1 }, z).set(actors.filter(a => a !== hero), { a: 0 }, z).set(hero, { a: 1, open: 0, turn: 2.2 }, z).set(w, { axis: 2, v: 22, gate: 0, slow: 1, halo: 1, haloR: 2 }, z)
     .set(cam, { x: C - 9, y: -9, z: 9, tx: C, ty: 0, tz: 0, roll: .5, fov: 62 }, z).to(flash, { opacity: 0, duration: .6 }, z);
-  light(r[0], z + .45, 1); sound(tie ? 'v_tie' : 'v_win', z + .1, 1.4); sound('hit', z, 1, .8); sound('cheer', z + .1, 1); sound('roar', z + .25, .9);
+  light(r[0], z + .45, 1); sound(tie ? 'v_tie' : 'v_win', z + .1, VO); sound('hit', z, 1, .8); const told = z + .1 + lasts(tie ? 'v_tie' : 'v_win'); sound('cheer', told - .1, 1); sound('roar', told, .9);
   tl.to(cam, { x: C, y: 0, z: 15.4, roll: 0, fov: 50, duration: 1.1, ease: 'expo.out' }, z).to(w, { haloR: 6.3, duration: 1.2, ease: 'expo.out' }, z)
     .to(hero, { open: 2.65 * tall, duration: .7, ease: 'back.out(1.7)' }, z + .45);
   [.45, 1.5, 2.6].forEach((d, i) => tl.call(() => { shock(i ? .3 : 1.4); burst(C + (i ? (i > 1 ? 6 : -6) : 0), i ? -4 : 0, i ? -3 : 1, i ? 70 : 150, GOLD, i ? .9 : 1.3, i ? 12 : 4); }, null, z + d)); sound('pop', z + .45, 1);
   from(card, { opacity: 0, scale: 5 }, { opacity: 1, scale: 1, duration: .5, ease: 'power4.out' }, z + .5); tally(total(r[0]), z + .7, 1.2);
   from(crownEl, { opacity: 0, yPercent: -420, rotation: -200, xPercent: -50 }, { opacity: 1, yPercent: -80, rotation: 0, xPercent: -50, duration: .75, ease: 'bounce.out' }, z + 1.2);
-  sound('v_congrats', z + .3 + lasts(tie ? 'v_tie' : 'v_win'), 1.3);
+  sound('v_congrats', told + 1.1, VO);
   tl.to(cam, { x: C + 3.4, y: 1.4, z: 14.6, duration: 2.2, ease: 'sine.inOut' }, z + 1.2).to(cam, { x: C - 2.6, y: -.8, duration: 2.4, ease: 'sine.inOut' }, z + 3.4).to({}, { duration: .1 }, z + 5.6);
 
   if (!tie) { hold(); tl.call(shelve, [r[0], 0]).set(w, { halo: 0 }, '+=.3'); reveal(r[1], 2); }
-  const end = at(); tl.to(flash, { opacity: 1, duration: .3, ease: 'power2.in' }, end).call(() => {
-    // the crowd carries over into the table instead of being cut
-    reel.live.forEach(s => s.loop && s.stop(ac.currentTime + .3));
-  }, null, end + .1);
+  tl.to(flash, { opacity: 1, duration: .3, ease: 'power2.in' }, at());
   requestAnimationFrame(n => { last = n; draw(n); }); tl.play();
 }
 function goOn() { const b = $('#show'); if (showTl?.paused() && b.classList.contains('wait')) { b.classList.remove('wait'); showTl.play(); } }
