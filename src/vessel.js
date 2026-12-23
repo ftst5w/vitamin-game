@@ -6,7 +6,7 @@ class Vessel {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.hue = hue;
     this.level = 0; this.target = 0; this.speed = 0; this.ghost = null;
     this.y = new Float32Array(COLS); this.v = new Float32Array(COLS);
-    this.bubbles = []; this.drops = []; this.marks = null; this.status = 'crit'; this.glow = 0;
+    this.bubbles = []; this.drops = []; this.marks = null; this.status = 'crit'; this.glow = 0; this.bad = 0;
     this.phase = Math.random() * 9;
   }
   resize() {
@@ -51,6 +51,7 @@ class Vessel {
     this.bubbles = this.bubbles.filter(b => (b.y -= .5 + b.s * .3, b.x += Math.sin(b.y * .05 + b.p) * .3, b.y > s + 3));
     this.drops = this.drops.filter(d => (d.vy += .28, d.x += d.vx, d.y += d.vy, d.y < s + 6 || d.vy < 0));
     this.glow += ((this.status === 'ok' ? 1 : 0) - this.glow) * .06;
+    this.bad += ((this.status === 'tox' ? 1 : 0) - this.bad) * .06;
   }
   body(c) {
     const { w, h } = this, n = w * .27, x = 3, r = w * .36;
@@ -62,6 +63,7 @@ class Vessel {
   }
   draw() {
     const { ctx: c, w, h, r } = this; if (!w) return;
+    if (REDUCED) { this.glow = +(this.status === 'ok'); this.bad = +(this.status === 'tox'); }
     const [L, C, H] = this.hue, col = (l, a = 1, ch = C) => `oklch(${l} ${ch} ${H} / ${a})`;
     c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
     c.save(); this.body(c); c.clip();
@@ -97,12 +99,17 @@ class Vessel {
         c.fillStyle = 'oklch(.2 .04 165 / .82)'; c.beginPath(); c.roundRect(w / 2 - tw / 2, y - f * .72, tw, f * 1.44, f * .72); c.fill();
         c.fillStyle = '#fff'; c.fillText(t, w / 2, y + f * .06);
       }
-      const t = this.py(m.tox); c.strokeStyle = 'oklch(.8 .13 25 / .95)'; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, t); c.lineTo(w, t); c.stroke(); c.setLineDash([]);
+      // danger zone: hatched glass above the toxic line
+      const t = this.py(m.tox); c.save(); c.beginPath(); c.rect(0, h * .1, w, t - h * .1); c.clip();
+      c.strokeStyle = `oklch(.78 .15 25 / ${.3 + this.bad * .35})`; c.lineWidth = 2; c.beginPath();
+      for (let x = -h; x < w; x += 11) { c.moveTo(x, t); c.lineTo(x + h * .4, t - h * .4); } c.stroke(); c.restore();
+      c.lineWidth = 2; c.strokeStyle = 'oklch(.8 .13 25 / .95)'; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, t); c.lineTo(w, t); c.stroke(); c.setLineDash([]);
     }
     c.restore();
     c.fillStyle = col(L); for (const d of this.drops) { c.beginPath(); c.arc(d.x, d.y, d.s, 0, 7); c.fill(); }
     c.lineCap = 'round'; c.lineWidth = 2.5;
-    c.strokeStyle = `oklch(.93 ${.02 + this.glow * .1} 160 / ${.6 + this.glow * .4})`; this.body(c); c.stroke();
+    c.lineWidth = 2.5 + Math.max(this.glow, this.bad) * 1.2;
+    c.strokeStyle = this.bad > .05 ? `oklch(${.93 - this.bad * .22} ${this.bad * .18} 25)` : `oklch(.93 ${.02 + this.glow * .1} 160 / ${.6 + this.glow * .4})`; this.body(c); c.stroke();
     c.lineWidth = 5; c.beginPath(); c.moveTo(w * .23, 4); c.lineTo(w * .77, 4); c.stroke();
     c.strokeStyle = 'oklch(1 0 0 / .5)'; c.lineWidth = Math.max(3, w * .045);
     c.beginPath(); c.moveTo(w * .15, h * .23); c.lineTo(w * .15, h * .6); c.stroke();

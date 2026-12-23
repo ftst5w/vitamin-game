@@ -76,14 +76,14 @@ const sfx = {
 
 /* ---------- scale component ---------- */
 const scales = new Set();
-function makeScale(host, team, { onDrop } = {}) {
+function makeScale(host, team, { onDrop, before = null } = {}) {
   const el = document.createElement('article');
   el.className = 'team';
   el.innerHTML = `<header class="team-head"><h2></h2><div class="score"><span>0</span><small>%</small></div></header>
     <div class="scale"><div class="post"></div><div class="beam"></div><div class="pivot"></div><svg class="lead-crown"><use href="#i-crown"/></svg>
     <div class="hang">${VITS.map((v, k) => `<button type="button" class="vessel" data-k="${k}" style="--c:oklch(${Math.max(.8, v.hue[0])} ${v.hue[1] * .75} ${v.hue[2]})"><canvas></canvas><span class="vit"><small>فيتامين</small> ${v.short}</span><span class="val"></span><span class="chip"></span></button>`).join('')}</div></div>
     <div class="base"></div><div class="tray"></div>`;
-  host.append(el);
+  host.insertBefore(el, before);
   const sc = { el, team, onDrop, angle: 0, av: 0, shown: 0, last: [], btns: $$('.vessel', el), beam: $('.beam', el) };
   sc.vs = sc.btns.map((b, k) => new Vessel($('canvas', b), VITS[k].hue));
   sc.off = [0, 0, 0, 0];
@@ -247,7 +247,7 @@ function show(phase) {
     const dt = { name: '', right: 0, caps: [], v: cfg.ranges.map((r, k) => r[1] * [1.2, .85, 1.1, .5][k]) };
     const refill = () => { while (dt.caps.length < 4) dt.caps.push({ id: 'd' + seq++, s: randSize() }); };
     refill();
-    demo = makeScale($('#demo'), dt, { onDrop() {
+    demo = makeScale($('#demo'), dt, { before: $('.try'), onDrop() {
       if (dt.v.every((v, k) => statusOf(k, v) === 'tox')) { dt.v = cfg.ranges.map((r, k) => r[1] * [.9, .5, 1.1, .7][k]); paint(demo); }
       refill(); paintTray(demo);
     } });
@@ -269,7 +269,7 @@ const pending = () => active().reduce((n, t) => n + t.caps.length, 0);
 const capsWord = n => n === 1 ? 'كبسولة واحدة' : n === 2 ? 'كبسولتان' : n <= 10 ? `${n} كبسولات` : `${n} كبسولة`;
 function refresh() {
   if (S.phase !== 'play') return;
-  $('#stages').innerHTML = Array.from({ length: cfg.stages }, (_, i) => `<li class="${i < S.stage ? 'done' : i === S.stage ? 'now' : ''}" ${i === S.stage ? 'aria-current="step"' : ''}>${i < S.stage ? icon('ok') : ''}المرحلة ${ORD[i]}</li>`).join('');
+  $('#stages').innerHTML = Array.from({ length: cfg.stages }, (_, i) => `<li class="${i < S.stage ? 'done' : i === S.stage ? 'now' : ''}" ${i === S.stage ? 'aria-current="step"' : ''} data-of="${cfg.stages}">${i < S.stage ? icon('ok') : ''}المرحلة ${ORD[i]}</li>`).join('');
   const p = pending(), done = S.stage >= cfg.stages, n = $('#next');
   n.textContent = done ? 'أعلن الفائز' : `صحّح المرحلة ${ORD[S.stage]}`;
   n.disabled = p > 0 && cfg.mustUse;
@@ -292,7 +292,7 @@ function openGrade() {
     Array.from({ length: cfg.questions }, (_, q) => `<tr><th scope="row">${q + 1}. ${qs[q] ? esc(qs[q][0]) + `<span class="ans" hidden>${esc(qs[q][1])}</span>` : 'السؤال ' + (q + 1)}</th>` +
       active().map((t, i) => `<td><button type="button" class="tick" data-t="${i}" data-q="${q}" aria-pressed="false" aria-label="${esc(t.name)}، السؤال ${q + 1}: إجابة صحيحة">${icon('ok')}<span>خطأ</span></button></td>`).join('') + '</tr>').join('') + '</tbody>';
   $('#showAns').hidden = !qs.length; $('#showAns').textContent = 'أظهر الإجابات';
-  sumGrade(); $('#grade').showModal();
+  sumGrade(); $('#grade').showModal(); $('.tick').focus();
 }
 const sumGrade = () => $('#gSum').textContent = active().map((t, i) => `${t.name}: ${marks[i].filter(Boolean).length}`).join('،  ');
 $('#gTable').onclick = e => {
@@ -353,7 +353,7 @@ function rain() {
 /* ---------- timer ---------- */
 let left = 0, endAt = 0, tick = 0;
 function drawTimer() {
-  const s = Math.ceil(left), t = $('#timer'); t.hidden = !cfg.minutes; t.classList.toggle('over', left <= 0);
+  const s = Math.ceil(left), t = $('#timer'); t.hidden = !cfg.minutes; t.classList.toggle('over', left <= 0); t.classList.toggle('soon', !!tick && left > 0 && left <= 30);
   $('b', t).textContent = `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   $('use', t).setAttribute('href', tick ? '#i-pause' : '#i-play');
 }

@@ -10,12 +10,15 @@
 html{font-size:clamp(9px,min(.8333vw,1.4815vh),34px)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{font-family:Alexandria,Tahoma,sans-serif;font-size:1.25rem;line-height:1.6;color:var(--ink);background:radial-gradient(90rem 50rem at 50% 0,oklch(.345 .07 164),transparent) no-repeat,var(--bg);min-height:100dvh;overflow-x:hidden;font-variant-numeric:tabular-nums}
+body{font-family:Alexandria,Tahoma,sans-serif;font-size:1.25rem;line-height:1.6;color:var(--ink);background:linear-gradient(oklch(.315 .064 165),oklch(.25 .054 167)) fixed;min-height:100dvh;overflow-x:hidden;font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:not-allowed}
 svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+::selection{background:var(--brass);color:var(--on-brass)}
+input,textarea{caret-color:var(--brass)}
+.scroll,textarea{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 h1,h2,h3{line-height:1.3;text-wrap:balance}
 .row{display:flex;gap:1rem;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;padding:.7rem 1.6rem;border:1.5px solid var(--line);border-radius:99px;background:transparent;font-weight:600;transition:transform .16s var(--out),background-color .2s}
@@ -52,13 +55,14 @@ input:focus{outline:3px solid var(--brass);outline-offset:0}
 .timer{display:flex;align-items:center;background:var(--deep);border-radius:99px;margin-inline-end:.8rem}
 .timer button{display:flex;align-items:center;gap:.5rem;border:0;background:none;padding:.6rem 1rem;border-radius:99px}
 .timer b{font-size:1.7rem;line-height:1.2;min-width:5.2ch;text-align:center;direction:ltr}
+.timer.soon{background:var(--brass);color:var(--on-brass)}
 .timer.over{background:var(--ink);color:var(--on-brass)}
 #board{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:0 1.5rem;min-height:0}
 .team{display:flex;flex-direction:column;min-width:0;min-height:0;padding:.4rem 1.6rem 1rem;border-inline-start:1px solid var(--line)}
 .team:first-child{border:0}
 .team-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:5.4rem}
 .team-head h2{font-size:2rem;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.score{font-size:4rem;font-weight:800;line-height:1;direction:ltr}
+.score{font-size:4.4rem;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:proportional-nums;direction:ltr}
 .score small{font-size:.5em;font-weight:600;color:var(--muted)}
 .scale{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;padding-top:3.4rem}
 .post{position:absolute;top:3.4rem;bottom:0;left:50%;width:.55rem;margin-left:-.275rem;border-radius:9px;background:linear-gradient(90deg,var(--brass-d),var(--brass) 45%,var(--brass-d))}
@@ -70,10 +74,10 @@ input:focus{outline:3px solid var(--brass);outline-offset:0}
 .vessel{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:0;border:0;background:none;border-radius:1.4rem;will-change:transform;cursor:default;user-select:none;-webkit-user-select:none}
 .vessel::before{content:"";width:2px;height:2.2rem;background:var(--brass);flex:none}
 .vessel canvas{flex:1;min-height:9rem;height:0;width:100%;max-width:9.5rem;transition:transform .25s var(--out)}
-.vit{font-size:1.5rem;font-weight:800;line-height:1.6;margin-top:.3rem;color:var(--c);white-space:nowrap}
+.vit{font-size:1.5rem;font-weight:800;line-height:1.45;margin-top:.3rem;color:var(--c);white-space:nowrap}
 .vit small{font-size:.95rem;font-weight:600}
 
-.val{font-size:1.25rem;font-weight:600;line-height:1.3}
+.val{font-size:2.1rem;font-weight:800;line-height:1.15}
 .chip{display:inline-flex;align-items:center;gap:.3rem;margin-top:.35rem;padding:.2rem .7rem;border-radius:99px;font-size:1.1rem;font-weight:700;white-space:nowrap;background:var(--deep);color:var(--ink)}
 .chip svg{width:1.1rem;height:1.1rem;stroke-width:3}
 @container (max-width:32rem){.vit small,.vessel .chip svg{display:none}.vessel .chip{font-size:1rem;padding:.2rem .55rem}}
@@ -85,10 +89,12 @@ input:focus{outline:3px solid var(--brass);outline-offset:0}
 .aim .vessel.over canvas{transform:scale(1.05)}
 .aim .vessel .vit{text-decoration:underline;text-underline-offset:.4rem;text-decoration-thickness:2px}
 .base{height:.7rem;width:42%;margin:.6rem auto 0;border-radius:9px 9px 0 0;background:linear-gradient(var(--brass),var(--brass-d))}
-.tray{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;min-height:7.6rem;padding:.7rem .8rem;border-radius:1.6rem;background:var(--deep)}
+.tray{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;min-height:7.8rem;padding:.7rem .8rem;border-radius:1.6rem;background:var(--deep);transition:background-color .3s}
+.tray:has(>p){background:transparent}
+.aim .tray{background:oklch(.19 .045 166)}
 .tray p{color:var(--muted);font-size:1.15rem}
-.cap{--w:5.4rem;position:relative;width:var(--w);height:2.7rem;border:0;border-radius:99px;font-weight:800;font-size:1.15rem;direction:ltr;color:var(--on-brass);background:linear-gradient(90deg,oklch(.99 .005 160) 50%,var(--brass) 50%);box-shadow:inset 0 -.4rem .6rem oklch(.4 .06 80/.35),inset 0 .3rem .3rem #fff9;touch-action:none;cursor:grab;transition:transform .2s var(--out)}
-.cap.s1{--w:6.2rem}.cap.s2{--w:7.2rem}
+.cap{--w:5.6rem;position:relative;width:var(--w);height:2.9rem;border:0;border-radius:99px;font-weight:800;font-size:1.3rem;direction:ltr;color:var(--on-brass);background:linear-gradient(90deg,oklch(.99 .005 160) 50%,var(--brass) 50%);box-shadow:inset 0 -.35rem .5rem rgb(0 0 0/.18),inset 0 .25rem .3rem rgb(255 255 255/.6);touch-action:none;cursor:grab;transition:transform .2s var(--out)}
+.cap.s1{--w:6.4rem}.cap.s2{--w:7.4rem}
 .cap[aria-pressed=true]{transform:translateY(-.5rem);outline:3px solid var(--ink);outline-offset:3px}
 .cap.dragging{opacity:.3}
 @media(hover:hover){.cap:hover{transform:translateY(-.25rem)}}
@@ -98,8 +104,16 @@ input:focus{outline:3px solid var(--brass);outline-offset:0}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:2rem;padding:.9rem 3rem 1.2rem}
 #hint{font-size:1.45rem;font-weight:500}
 
+/* names for the icon buttons, on hover and keyboard focus */
+.tools .icon{position:relative}
+.tools .icon::after{content:attr(data-tip);position:absolute;z-index:4;top:calc(100% + .3rem);inset-inline-end:0;padding:.3rem .9rem;border-radius:.7rem;background:var(--ink);color:var(--on-brass);font-size:1.1rem;font-weight:600;white-space:nowrap;opacity:0;transform:translateY(-.3rem);transition:opacity .15s,transform .2s var(--out);pointer-events:none}
+.tools .icon:focus-visible::after{opacity:1;transform:none}
+@media(hover:hover){.tools .icon:hover::after{opacity:1;transform:none}}
+
 /* demo board uses fixed height */
-.demo .team{padding:0;height:46rem;max-height:80dvh}
+.demo .team{padding:0;height:46rem;max-height:76dvh}
+.demo .tray{min-height:4.6rem;padding-block:.6rem 0}
+.try{text-align:center;font-size:1.3rem;font-weight:500;padding-top:.6rem}
 .demo .team-head,.demo .bonus,#winBoard .team-head,#winBoard .tray{display:none}
 #winBoard .team{border:0;height:34rem;width:44rem;max-width:100%}
 
@@ -172,7 +186,9 @@ input[type=radio],input[type=checkbox]{width:1.5rem;height:1.5rem;accent-color:v
   #play{height:auto;display:block;padding-bottom:7rem}
   .top{grid-template-columns:1fr;justify-items:center;gap:1rem;padding:1rem}
   #stages{flex-wrap:wrap;justify-content:center}
-  .tools{flex-wrap:wrap;justify-content:center}
+  .tools{justify-content:center}.tools .icon{width:2.9rem}.timer{margin-inline-end:.2rem}.timer button{padding:.5rem .6rem}
+  #stages li:not(.now){display:none}#stages li.now::after{content:' من ' attr(data-of);font-weight:500}
+  .top .brand{display:none}.team-head{min-height:4.4rem}
   #board{grid-template-columns:minmax(0,1fr);padding:0}
   .team{height:44rem;border:0;border-top:1px solid var(--line);padding:1rem}
   .bar{position:fixed;inset:auto 0 0;background:var(--deep);padding:.8rem 1rem;gap:1rem;z-index:5}
