@@ -126,6 +126,8 @@ input:focus{outline:3px solid var(--accent);outline-offset:0}
 .tray p{color:var(--muted);font-size:1.15rem}
 .cap{--w:5.6rem;position:relative;width:var(--w);height:2.9rem;border:0;border-radius:99px;font-weight:800;font-size:1.3rem;direction:ltr;color:var(--on-brass);background:linear-gradient(90deg,oklch(.99 .005 160) 50%,var(--brass) 50%);box-shadow:inset 0 -.35rem .5rem rgb(0 0 0/.18),inset 0 .25rem .3rem rgb(255 255 255/.6);touch-action:none;cursor:grab;transition:transform .2s var(--out)}
 .cap.s1{--w:6.4rem}.cap.s2{--w:7.4rem}
+.cap.neg{background:linear-gradient(90deg,oklch(.99 .005 160) 50%,oklch(.74 .16 25) 50%)}
+.score.veil small{display:none}.score.veil span{color:var(--muted)}
 .cap[aria-pressed=true]{transform:translateY(-.5rem);outline:3px solid var(--ink);outline-offset:3px}
 .cap.dragging{opacity:.3}
 @media(hover:hover){.cap:hover{transform:translateY(-.25rem)}}
@@ -570,7 +572,7 @@ const ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة
 const DEFAULTS = {
   teams: 3, stages: 4, questions: 5, minutes: 5,
   doseMode: 'random', doses: [15, 25, 40], fixed: 25,
-  wrong: 'none', wrongPct: 10,
+  wrong: 'neg', wrongPct: 10, hideLast: 2,
   start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', voice: true, penHigh: 1, penTox: 1.5,
   // حد النقص الحاد، بداية الموزون، نهاية الموزون، بداية السمية
   ranges: [[10, 30, 50, 70], [200, 500, 800, 1100], [30, 90, 130, 180], [15, 40, 65, 90]],
@@ -600,13 +602,19 @@ const levelOf = (k, v) => v / (cfg.ranges[k][3] * 1.15);
 const cmp = (a, b) => total(b) - total(a) || balanced(b) - balanced(a) || b.right - a.right || Math.round((exact(b) - exact(a)) * 100);
 const randSize = () => Math.random() * 3 | 0;
 const newCap = () => ({ id: seq++, s: cfg.doseMode === 'choose' ? null : cfg.doseMode === 'fixed' ? 'f' : randSize(), hidden: cfg.doseMode === 'mystery' });
-const pctOf = s => s === 'f' ? cfg.fixed : cfg.doses[s];
+const pctOf = s => s === 'n' ? -cfg.wrongPct : s === 'f' ? cfg.fixed : cfg.doses[s];
+const signed = p => (p < 0 ? '−' : '+') + Math.abs(p) + '%';
+// scores stay secret once the first of the last stages is graded, until the results are announced
+const hiding = () => S.phase === 'play' && !S.told && S.stage > Math.max(0, cfg.stages - cfg.hideLast);
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, S, sound, seq, history, lightMode: LIGHT })); } catch { } }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S; sound = !!d.sound; LIGHT = d.lightMode ?? true; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
+    if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S;
+      // saves from before negative capsules: turn them on unless a contest is under way
+      if (d.cfg.hideLast === undefined && cfg.wrong === 'none' && !S.stage) cfg.wrong = 'neg';
+      sound = !!d.sound; LIGHT = d.lightMode ?? true; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
   } catch { }
   S = freshState();
 }
@@ -654,7 +662,7 @@ function makeScale(host, team, { onDrop, before = null } = {}) {
   measure(sc); paint(sc, true);
   return sc;
 }
-const ghost = (sc, k, cap) => !cfg.preview || cap.hidden ? null : levelOf(k, sc.team.v[k] + cfg.ranges[k][1] * pctOf(cap.s) / 100);
+const ghost = (sc, k, cap) => !cfg.preview || cap.hidden ? null : levelOf(k, Math.max(0, sc.team.v[k] + cfg.ranges[k][1] * pctOf(cap.s) / 100));
 function dropScale(sc) { scales.delete(sc); sc.ro.disconnect(); sc.el.remove(); }
 function measure(sc) {
   sc.vs.forEach(v => v.resize());
@@ -679,10 +687,12 @@ function paint(sc, instant) {
 function paintScore(sc, instant) {
   const n = $('.score span', sc.el), to = total(sc.team);
   gsap.killTweensOf(sc, 'shown');
+  const veil = !sc.onDrop && hiding(); $('.score', sc.el).classList.toggle('veil', veil);
+  if (veil) { sc.shown = 0; n.textContent = '؟'; return; }
   if (instant || REDUCED) { sc.shown = to; n.textContent = to; }
   else gsap.to(sc, { shown: to, duration: .9, ease: 'power3.out', onUpdate: () => n.textContent = Math.round(sc.shown) });
 }
-const capHTML = c => { const p = pctOf(c.s), i = c.hidden || c.s === 'f' ? 1 : c.s; return `<button type="button" class="cap s${i}" data-id="${c.id}" data-s="${c.s}" aria-pressed="false" aria-label="${c.hidden ? 'كبسولة غامضة' : `كبسولة ${p}%`}">${c.hidden ? '؟' : '+' + p + '%'}</button>`; };
+const capHTML = c => { const p = pctOf(c.s), neg = c.s === 'n', i = neg ? 0 : c.hidden || c.s === 'f' ? 1 : c.s; return `<button type="button" class="cap s${i}${neg ? ' neg' : ''}" data-id="${c.id}" data-s="${c.s}" aria-pressed="false" aria-label="${c.hidden ? 'كبسولة غامضة' : neg ? `كبسولة سالبة، تخفض ${-p}%` : `كبسولة ${p}%`}">${c.hidden ? '؟' : signed(p)}</button>`; };
 function paintTray(sc) {
   const t = $('.tray', sc.el), caps = sc.team.caps, free = caps.filter(c => c.s === null);
   let h = caps.filter(c => c.s !== null).map(capHTML).join('');
@@ -694,20 +704,24 @@ function select(s) {
   sel = s;
   if (s) { s.sc.el.classList.add('aim'); s.el.setAttribute('aria-pressed', 'true'); sfx.pick(); }
 }
-const capOf = (sc, b) => { const c = sc.team.caps.find(c => c.id == b.dataset.id); return c && { ...c, s: b.dataset.s === 'f' ? 'f' : +b.dataset.s }; };
+const capOf = (sc, b) => { const c = sc.team.caps.find(c => c.id == b.dataset.id); return c && { ...c, s: isNaN(b.dataset.s) ? b.dataset.s : +b.dataset.s }; };
 
 /* ---------- dosing ---------- */
 function dose(sc, k, cap, fromEl, at) {
   const i = sc.team.caps.findIndex(c => c.id === cap.id); if (i < 0) return;
+  // a negative capsule has to cost something: no hiding it in an empty vessel
+  const has = v => Math.round(v) > 0;
+  if (cap.s === 'n' && !has(sc.team.v[k]) && (sc.team.v.some(has) || sc.team.caps.some(c => c.s !== 'n')))
+    return toast(sc.team.v.some(has) ? 'القارورة فارغة، ضعوا السالبة في قارورة فيها سائل' : 'ابدؤوا بكبسولة موجبة، ثم ضعوا السالبة');
   if (!sc.onDrop) commit();
   const box = fromEl.getBoundingClientRect(), pct = pctOf(cap.s);
   sc.team.caps.splice(i, 1);
-  sc.team.v[k] += cfg.ranges[k][1] * pct / 100;
+  sc.team.v[k] = Math.max(0, sc.team.v[k] + cfg.ranges[k][1] * pct / 100);
   if (!sc.onDrop) save();
   const fly = fromEl.cloneNode(true); fly.className = fromEl.className.replace('dragging', '') + ' fly'; fly.removeAttribute('aria-pressed'); fly.inert = true;
   paintTray(sc); refresh();
   const land = () => {
-    fly.remove(); sc.vs[k].splash(.7 + pct / 60); sfx.drop();
+    fly.remove(); sc.vs[k].splash(.7 + Math.abs(pct) / 60); sfx.drop();
     const { was, st } = paintVessel(sc, k); paintScore(sc); crown();
     if (cap.hidden) toast(`الكبسولة الغامضة: +${pct}% في ${VITS[k].name}`);
     if (st !== was && st === 'ok') sfx.ok();
@@ -820,7 +834,7 @@ function buildBoard() {
 function crown() {
   if (S.phase !== 'play') return;
   const top = Math.max(...active().map(total)), lead = active().filter(t => total(t) === top);
-  board.forEach(sc => sc.el.classList.toggle('leader', top > 0 && lead.length === 1 && lead[0] === sc.team));
+  board.forEach(sc => sc.el.classList.toggle('leader', top > 0 && !hiding() && lead.length === 1 && lead[0] === sc.team));
 }
 const pending = () => active().reduce((n, t) => n + t.caps.length, 0);
 const capsWord = n => n === 1 ? 'كبسولة واحدة' : n === 2 ? 'كبسولتان' : n <= 10 ? `${n} كبسولات` : `${n} كبسولة`;
@@ -829,9 +843,9 @@ function refresh() {
   $('#stages').innerHTML = Array.from({ length: cfg.stages }, (_, i) => `<li class="${i < S.stage ? 'done' : i === S.stage ? 'now' : ''}" ${i === S.stage ? 'aria-current="step"' : ''} data-of="${cfg.stages}">${i < S.stage ? icon('ok') : ''}المرحلة ${ORD[i]}</li>`).join('');
   const p = pending(), done = S.stage >= cfg.stages, n = $('#next');
   n.textContent = done ? 'أعلن الفائز' : `صحّح المرحلة ${ORD[S.stage]}`;
-  n.disabled = p > 0 && cfg.mustUse;
+  n.disabled = p > 0 && (cfg.mustUse || active().some(t => t.caps.some(c => c.s === 'n')));
   $('#hint').innerHTML = p ? `بقي للتوزيع: ${capsWord(p)}. <span>اسحبوا الكبسولة إلى القارورة التي تختارونها.</span>`
-    : done ? 'اكتملت المراحل، والموازين جاهزة للإعلان.' : `الفرق تجيب الآن على أسئلة المرحلة ${ORD[S.stage]}.`;
+    : done ? (hiding() ? 'اكتملت المراحل، والنسب مخفية حتى الإعلان.' : 'اكتملت المراحل، والموازين جاهزة للإعلان.') : `الفرق تجيب الآن على أسئلة المرحلة ${ORD[S.stage]}.`;
   $('[data-act=undo]').disabled = !history.length;
 }
 function undo() {
@@ -858,22 +872,25 @@ $('#gTable').onclick = e => {
 };
 $('#showAns').onclick = e => { const a = $$('.ans'), on = a[0].hidden; a.forEach(x => x.hidden = !on); e.target.textContent = on ? 'أخفِ الإجابات' : 'أظهر الإجابات'; };
 $('#gApply').onclick = () => {
-  commit(); const notes = [];
+  commit(); const notes = [], secret = hiding(); S.told = false;
   active().forEach((t, i) => marks[i].forEach(ok => {
     if (ok) { t.right++; t.caps.push(newCap()); return; }
-    if (cfg.wrong === 'drain') {
+    if (cfg.wrong === 'neg') { t.caps.push({ id: seq++, s: 'n', hidden: false }); notes[0] = 'كل إجابة خاطئة صارت كبسولة سالبة'; }
+    else if (cfg.wrong === 'drain') {
       const f = t.v.map((v, k) => v / cfg.ranges[k][1]), k = f.indexOf(Math.max(...f));
       t.v[k] = Math.max(0, t.v[k] - cfg.ranges[k][1] * cfg.wrongPct / 100); notes[0] = 'الإجابات الخاطئة خفّضت أعلى فيتامين';
     } else if (cfg.wrong === 'stray') { const k = Math.random() * 4 | 0; t.v[k] += cfg.ranges[k][1] * cfg.wrongPct / 100; notes[0] = 'الإجابات الخاطئة أسقطت جرعات عشوائية'; }
   }));
-  S.stage++; $('#grade').close(); board.forEach(sc => paint(sc)); refresh(); crown(); save(); resetTimer();
-  if (notes[0]) toast(notes[0]);
+  S.stage++; if (!secret && hiding()) notes.push('النسب مخفية الآن حتى الإعلان');
+  $('#grade').close(); board.forEach(sc => paint(sc)); refresh(); crown(); save(); resetTimer();
+  if (notes.length) toast(notes.filter(Boolean).join('، و'));
   if (!REDUCED) board.forEach((sc, i) => { const c = $$('.cap', sc.el); if (c.length) gsap.from(c, { y: -30, opacity: 0, duration: .45, ease: 'power3.out', stagger: .06, delay: .15 + i * .1, clearProps: 'all' }); });
 };
 $('#next').onclick = () => S.stage >= cfg.stages ? show('end', true) : openGrade();
 
 /* ---------- results ---------- */
 function buildEnd(live) {
+  S.told = true;
   const { r, pos, wins } = ranking(), w = r[0];
   $('#winName').textContent = wins.map(t => t.name).join(' و');
   $('#winWhy').textContent = wins.length > 1 ? `تعادل كامل بنسبة ${total(w)}%` : `توازن ${total(w)}%، و${balanced(w)} من 4 فيتامينات موزونة`;
@@ -1300,16 +1317,17 @@ function fillSettings(c, names) {
     <div class="fields">${num('d0', 'الصغيرة %', c.doses[0], 1, 200)}${num('d1', 'المتوسطة %', c.doses[1], 1, 200)}${num('d2', 'الكبيرة %', c.doses[2], 1, 200)}${num('fixed', 'الثابتة %', c.fixed, 1, 200)}</div>
     <small style="margin-top:.6rem">النسبة من بداية النطاق الموزون: 25% تعني أن أربع كبسولات توصل الفيتامين إلى التوازن.</small></section>
   <section><h3>عند الإجابة الخاطئة</h3><div class="opts">
+    ${radio('wrong', 'neg', c.wrong, 'كبسولة سالبة', 'يختار الفريق أي فيتامين تخفضه، ولا تُترك دون استخدام')}
     ${radio('wrong', 'none', c.wrong, 'لا شيء', 'يخسر الفريق الكبسولة فقط')}
     ${radio('wrong', 'drain', c.wrong, 'خصم من أعلى فيتامين', 'ينخفض الفيتامين الأعلى عند الفريق')}
     ${radio('wrong', 'stray', c.wrong, 'جرعة طائشة', 'تسقط جرعة في فيتامين عشوائي، وقد تسبب زيادة')}</div>
-    <div class="fields">${num('wrongPct', 'مقدار الخصم أو الجرعة %', c.wrongPct, 1, 200)}</div></section>
+    <div class="fields">${num('wrongPct', 'مقدار السالبة أو الخصم أو الجرعة %', c.wrongPct, 1, 200)}</div></section>
   <section><h3>الزيادة والتوازن</h3><div class="opts">
     ${check('mustUse', c.mustUse, 'إلزام الفرق باستخدام كل كبسولاتها', 'يجعل خطر الزيادة حقيقيًا')}
     ${check('preview', c.preview, 'معاينة مستوى السائل قبل الإسقاط', 'خط متقطع يبيّن أين سيصل السائل')}
     ${check('motion', c.motion, 'المؤثرات الحركية', 'أوقفها إن كان الجهاز بطيئًا أو كانت الحركة تزعج الحضور')}</div>
     <div class="fields">${num('start', 'مستوى البداية %', c.start, 0, 100, 1, 'يطبق عند بدء مسابقة جديدة')}${num('penHigh', 'شدة خصم الزيادة', c.penHigh, 0, 5, .1)}${num('penTox', 'شدة خصم السمية', c.penTox, 0, 5, .1)}</div></section>
-  <section><h3>إعلان النتائج</h3><div class="opts">
+  <section><h3>إعلان النتائج</h3><div class="fields" style="margin-bottom:.8rem">${num('hideLast', 'إخفاء النسب في آخر كم مرحلة', c.hideLast, 0, 8, 1, 'صفر يُبقي النسب ظاهرة دائمًا')}</div><div class="opts">
     ${radio('pace', 'auto', c.pace, 'تلقائي', 'يمضي المشهد وحده من المركز الأخير إلى البطل')}
     ${radio('pace', 'tap', c.pace, 'بإشارة المقدّم', 'يتوقف قبل كل كشف حتى تضغط على الشاشة أو المسافة أو جهاز التقليب')}
     ${check('voice', c.voice, 'صوت المعلّق والجمهور', 'يعمل في مشهد الإعلان فقط، حتى لو كانت أصوات اللعبة مغلقة')}</div></section>
@@ -1331,7 +1349,7 @@ $('#sForm').onsubmit = e => {
   if (wrong >= 0) { f.elements[`r${wrong}0`].focus(); return err(`نطاقات ${VITS[wrong].name} يجب أن تكون تصاعدية`); }
   const stages = n('stages');
   if (S.phase === 'play' && stages < S.stage) { f.elements.stages.focus(); return err(`اكتملت ${S.stage} مراحل، فلا يمكن اختيار عدد أقل`); }
-  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, voice: f.elements.voice.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), hideLast: n('hideLast'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, voice: f.elements.voice.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
   S.teams.forEach((t, i) => t.name = f.elements['name' + i].value.trim() || t.name);
   applyMotion(); $('#settings').close(); if (!tick) resetTimer(); show(S.phase); toast('حُفظت الإعدادات');
 };
