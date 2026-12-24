@@ -14,7 +14,8 @@ const ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة
 const DEFAULTS = {
   teams: 3, stages: 4, questions: 5, minutes: 5,
   doseMode: 'random', doses: [15, 25, 40], fixed: 25,
-  wrong: 'neg', wrongPct: 10, hideLast: 2,
+  wrong: 'none', wrongPct: 10,
+  neg: true, negWrong: true, negRand: true, negRate: 10, negPct: 10, hideLast: 2,
   start: 0, mustUse: true, preview: true, motion: true, pace: 'auto', voice: true, penHigh: 1, penTox: 1.5,
   // حد النقص الحاد، بداية الموزون، نهاية الموزون، بداية السمية
   ranges: [[10, 30, 50, 70], [200, 500, 800, 1100], [30, 90, 130, 180], [15, 40, 65, 90]],
@@ -43,8 +44,9 @@ const active = () => S.teams.slice(0, cfg.teams);
 const levelOf = (k, v) => v / (cfg.ranges[k][3] * 1.15);
 const cmp = (a, b) => total(b) - total(a) || balanced(b) - balanced(a) || b.right - a.right || Math.round((exact(b) - exact(a)) * 100);
 const randSize = () => Math.random() * 3 | 0;
-const newCap = () => ({ id: seq++, s: cfg.doseMode === 'choose' ? null : cfg.doseMode === 'fixed' ? 'f' : randSize(), hidden: cfg.doseMode === 'mystery' });
-const pctOf = s => s === 'n' ? -cfg.wrongPct : s === 'f' ? cfg.fixed : cfg.doses[s];
+const rolled = () => cfg.neg && cfg.negRand && ['random', 'mystery'].includes(cfg.doseMode) && Math.random() * 100 < cfg.negRate;
+const newCap = gift => ({ id: seq++, s: !gift && rolled() ? 'n' : cfg.doseMode === 'choose' ? null : cfg.doseMode === 'fixed' ? 'f' : randSize(), hidden: cfg.doseMode === 'mystery' });
+const pctOf = s => s === 'n' ? -cfg.negPct : s === 'f' ? cfg.fixed : cfg.doses[s];
 const signed = p => (p < 0 ? '−' : '+') + Math.abs(p) + '%';
 // scores stay secret once the first of the last stages is graded, until the results are announced
 const hiding = () => S.phase === 'play' && !S.told && S.stage > Math.max(0, cfg.stages - cfg.hideLast);
@@ -54,8 +56,11 @@ function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d?.S?.teams?.length === 4) { cfg = { ...clone(DEFAULTS), ...d.cfg }; S = d.S;
-      // saves from before negative capsules: turn them on unless a contest is under way
-      if (d.cfg.hideLast === undefined && cfg.wrong === 'none' && !S.stage) cfg.wrong = 'neg';
+      // older saves: carry the negative capsule choice over, and never change the rules of a contest under way
+      if (d.cfg.neg === undefined) {
+        const had = cfg.wrong === 'neg'; cfg.negWrong = had || (d.cfg.hideLast === undefined && cfg.wrong === 'none' && !S.stage); cfg.negRand = !S.stage;
+        if (had) { cfg.wrong = 'none'; cfg.negPct = Math.min(100, cfg.wrongPct); }
+      }
       sound = !!d.sound; LIGHT = d.lightMode ?? true; seq = d.seq || 1; history = Array.isArray(d.history) ? d.history : []; return; }
   } catch { }
   S = freshState();
@@ -94,8 +99,8 @@ function makeScale(host, team, { onDrop, before = null } = {}) {
   sc.off = [0, 0, 0, 0];
   el._sc = sc; scales.add(sc);
   sc.btns.forEach((b, k) => {
-    b.onclick = () => { if (sel?.sc === sc) { const c = sel; select(null); dose(sc, k, c.cap, c.el); } else if (sc.team.caps.length) toast('اختر كبسولة أولًا، ثم القارورة'); };
-    const hov = on => { b.classList.toggle('over', on); sc.vs[k].ghost = on && sel?.sc === sc ? ghost(sc, k, sel.cap) : null; };
+    b.onclick = () => { if (aimed(sc)) { const c = sel; select(null); dose(sc, k, c.cap, c.el); } else if (sc.team.caps.length) toast('اختر كبسولة أولًا، ثم القارورة'); };
+    const hov = on => { b.classList.toggle('over', on); sc.vs[k].ghost = on && aimed(sc) ? ghost(sc, k, sel.cap) : null; };
     b.onpointerenter = () => hov(true); b.onpointerleave = () => hov(false);
     b.onfocus = () => hov(true); b.onblur = () => hov(false);
   });
@@ -134,30 +139,33 @@ function paintScore(sc, instant) {
   if (instant || REDUCED) { sc.shown = to; n.textContent = to; }
   else gsap.to(sc, { shown: to, duration: .9, ease: 'power3.out', onUpdate: () => n.textContent = Math.round(sc.shown) });
 }
-const capHTML = c => { const p = pctOf(c.s), neg = c.s === 'n', i = neg ? 0 : c.hidden || c.s === 'f' ? 1 : c.s; return `<button type="button" class="cap s${i}${neg ? ' neg' : ''}" data-id="${c.id}" data-s="${c.s}" aria-pressed="false" aria-label="${c.hidden ? 'كبسولة غامضة' : neg ? `كبسولة سالبة، تخفض ${-p}%` : `كبسولة ${p}%`}">${c.hidden ? '؟' : signed(p)}</button>`; };
+const capHTML = c => { const p = pctOf(c.s), neg = c.s === 'n' && !c.hidden, i = neg ? 0 : c.hidden || c.s === 'f' ? 1 : c.s; return `<button type="button" class="cap s${i}${neg ? ' neg' : ''}" data-id="${c.id}" data-s="${c.s}" aria-pressed="false" aria-label="${c.hidden ? 'كبسولة غامضة' : neg ? `كبسولة سالبة، تخفض ${-p}%` : `كبسولة ${p}%`}">${c.hidden ? '؟' : signed(p)}</button>`; };
 function paintTray(sc) {
   const t = $('.tray', sc.el), caps = sc.team.caps, free = caps.filter(c => c.s === null);
   let h = caps.filter(c => c.s !== null).map(capHTML).join('');
   if (free.length) h += `<span class="left">بقي ${free.length}</span>` + [0, 1, 2].map(s => capHTML({ id: free[0].id, s })).join('');
   t.innerHTML = (h || '<p>لا كبسولات الآن</p>') + (sc.onDrop ? '' : '<button type="button" class="bonus" title="منح كبسولة إضافية" aria-label="منح كبسولة إضافية">+</button>');
 }
+// the presenter's capsule belongs to no team (sc is null), so it can land on any of them
+const targets = s => !s ? [] : s.sc ? [s.sc] : board, aimed = sc => targets(sel).includes(sc);
 function select(s) {
-  if (sel) { sel.sc.el.classList.remove('aim'); sel.el.setAttribute('aria-pressed', 'false'); sel.sc.vs.forEach(v => v.ghost = null); }
+  if (sel) { targets(sel).forEach(sc => { sc.el.classList.remove('aim'); sc.vs.forEach(v => v.ghost = null); }); sel.el.setAttribute('aria-pressed', 'false'); }
   sel = s;
-  if (s) { s.sc.el.classList.add('aim'); s.el.setAttribute('aria-pressed', 'true'); sfx.pick(); }
+  if (s) { targets(s).forEach(sc => sc.el.classList.add('aim')); s.el.setAttribute('aria-pressed', 'true'); sfx.pick(); }
 }
-const capOf = (sc, b) => { const c = sc.team.caps.find(c => c.id == b.dataset.id); return c && { ...c, s: isNaN(b.dataset.s) ? b.dataset.s : +b.dataset.s }; };
+const capOf = (sc, b) => { if (!sc) return { id: 'host', s: 'n' }; const c = sc.team.caps.find(c => c.id == b.dataset.id); return c && { ...c, s: isNaN(b.dataset.s) ? b.dataset.s : +b.dataset.s }; };
 
 /* ---------- dosing ---------- */
 function dose(sc, k, cap, fromEl, at) {
-  const i = sc.team.caps.findIndex(c => c.id === cap.id); if (i < 0) return;
+  const host = cap.id === 'host', i = sc.team.caps.findIndex(c => c.id === cap.id); if (i < 0 && !host) return;
   // a negative capsule has to cost something: no hiding it in an empty vessel
   const has = v => Math.round(v) > 0;
-  if (cap.s === 'n' && !has(sc.team.v[k]) && (sc.team.v.some(has) || sc.team.caps.some(c => c.s !== 'n')))
+  if (host && !has(sc.team.v[k])) return toast('القارورة فارغة، ليس فيها ما يُخصم');
+  if (cap.s === 'n' && !host && !cap.hidden && !has(sc.team.v[k]) && (sc.team.v.some(has) || sc.team.caps.some(c => c.s !== 'n')))
     return toast(sc.team.v.some(has) ? 'القارورة فارغة، ضعوا السالبة في قارورة فيها سائل' : 'ابدؤوا بكبسولة موجبة، ثم ضعوا السالبة');
   if (!sc.onDrop) commit();
   const box = fromEl.getBoundingClientRect(), pct = pctOf(cap.s);
-  sc.team.caps.splice(i, 1);
+  if (!host) sc.team.caps.splice(i, 1);
   sc.team.v[k] = Math.max(0, sc.team.v[k] + cfg.ranges[k][1] * pct / 100);
   if (!sc.onDrop) save();
   const fly = fromEl.cloneNode(true); fly.className = fromEl.className.replace('dragging', '') + ' fly'; fly.removeAttribute('aria-pressed'); fly.inert = true;
@@ -165,7 +173,8 @@ function dose(sc, k, cap, fromEl, at) {
   const land = () => {
     fly.remove(); sc.vs[k].splash(.7 + Math.abs(pct) / 60); sfx.drop();
     const { was, st } = paintVessel(sc, k); paintScore(sc); crown();
-    if (cap.hidden) toast(`الكبسولة الغامضة: +${pct}% في ${VITS[k].name}`);
+    if (cap.hidden) toast(`الكبسولة الغامضة: ${signed(pct)} في ${VITS[k].name}`);
+    if (host) toast(`خصم المقدّم ${-pct}% من ${VITS[k].name}، ${sc.team.name}`);
     if (st !== was && st === 'ok') sfx.ok();
     if (st !== was && st === 'tox') { sfx.bad(); if (!REDUCED) gsap.fromTo($('canvas', sc.btns[k]), { x: -7 }, { x: 0, duration: .6, ease: 'elastic.out(1.2,.2)', clearProps: 'transform' }); }
     sc.onDrop?.();
@@ -185,7 +194,7 @@ function dose(sc, k, cap, fromEl, at) {
 let drag = null, skipClick = false;
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest('.cap'); if (!b || drag || b.classList.contains('fly') || e.button) return;
-  const sc = b.closest('.team')._sc; skipClick = false;
+  const sc = b.closest('.team')?._sc ?? null; skipClick = false;
   drag = { b, sc, id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 document.addEventListener('pointermove', e => {
@@ -200,24 +209,24 @@ document.addEventListener('pointermove', e => {
   }
   d.fly.style.transform = `translate(${e.clientX - d.w / 2}px,${e.clientY - d.h / 2}px) rotate(${Math.max(-18, Math.min(18, e.movementX * 2))}deg)`;
   const v = document.elementFromPoint(e.clientX, e.clientY)?.closest('.vessel');
-  d.sc.btns.forEach((b, k) => { const on = b === v; b.classList.toggle('over', on); d.sc.vs[k].ghost = on ? ghost(d.sc, k, sel.cap) : null; });
+  targets(sel).forEach(sc => sc.btns.forEach((b, k) => { const on = b === v; b.classList.toggle('over', on); sc.vs[k].ghost = on ? ghost(sc, k, sel.cap) : null; }));
 });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null; if (!d.fly) return;
   skipClick = true; setTimeout(() => skipClick = false);
-  d.fly.remove(); d.b.classList.remove('dragging'); d.sc.btns.forEach(b => b.classList.remove('over'));
+  d.fly.remove(); d.b.classList.remove('dragging'); $$('.vessel.over').forEach(b => b.classList.remove('over'));
   const v = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.vessel');
-  const cap = sel?.cap; select(null);
-  if (v && cap && d.sc.btns.includes(v)) dose(d.sc, +v.dataset.k, cap, d.b, { x: e.clientX, y: e.clientY });
+  const cap = sel?.cap, to = v && targets(sel).find(sc => sc.btns.includes(v)); select(null);
+  if (to && cap) dose(to, +v.dataset.k, cap, d.b, { x: e.clientX, y: e.clientY });
 }
 document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
 document.addEventListener('click', e => {
   if (skipClick) { e.stopPropagation(); e.preventDefault(); return; }
   const b = e.target.closest('.cap');
-  if (b) { const sc = b.closest('.team')._sc, cap = capOf(sc, b); if (cap) sel?.el === b ? select(null) : select({ sc, cap, el: b }); return; }
+  if (b) { const sc = b.closest('.team')?._sc ?? null, cap = capOf(sc, b); if (cap) sel?.el === b ? select(null) : select({ sc, cap, el: b }); return; }
   const bonus = e.target.closest('.bonus');
-  if (bonus) { const sc = bonus.closest('.team')._sc; commit(); sc.team.caps.push(newCap()); save(); select(null); paintTray(sc); refresh(); return; }
+  if (bonus) { const sc = bonus.closest('.team')._sc; commit(); sc.team.caps.push(newCap(true)); save(); select(null); paintTray(sc); refresh(); return; }
   if (sel && !e.target.closest('.vessel')) select(null);
 }, true);
 document.addEventListener('keydown', e => {
@@ -283,9 +292,10 @@ const capsWord = n => n === 1 ? 'كبسولة واحدة' : n === 2 ? 'كبسو�
 function refresh() {
   if (S.phase !== 'play') return;
   $('#stages').innerHTML = Array.from({ length: cfg.stages }, (_, i) => `<li class="${i < S.stage ? 'done' : i === S.stage ? 'now' : ''}" ${i === S.stage ? 'aria-current="step"' : ''} data-of="${cfg.stages}">${i < S.stage ? icon('ok') : ''}المرحلة ${ORD[i]}</li>`).join('');
+  const h = $('#host'); h.hidden = !cfg.neg; $('.cap', h).textContent = signed(-cfg.negPct);
   const p = pending(), done = S.stage >= cfg.stages, n = $('#next');
   n.textContent = done ? 'أعلن الفائز' : `صحّح المرحلة ${ORD[S.stage]}`;
-  n.disabled = p > 0 && (cfg.mustUse || active().some(t => t.caps.some(c => c.s === 'n')));
+  n.disabled = p > 0 && (cfg.mustUse || active().some(t => t.caps.some(c => c.s === 'n' && !c.hidden)));
   $('#hint').innerHTML = p ? `بقي للتوزيع: ${capsWord(p)}. <span>اسحبوا الكبسولة إلى القارورة التي تختارونها.</span>`
     : done ? (hiding() ? 'اكتملت المراحل، والنسب مخفية حتى الإعلان.' : 'اكتملت المراحل، والموازين جاهزة للإعلان.') : `الفرق تجيب الآن على أسئلة المرحلة ${ORD[S.stage]}.`;
   $('[data-act=undo]').disabled = !history.length;
@@ -317,11 +327,11 @@ $('#gApply').onclick = () => {
   commit(); const notes = [], secret = hiding(); S.told = false;
   active().forEach((t, i) => marks[i].forEach(ok => {
     if (ok) { t.right++; t.caps.push(newCap()); return; }
-    if (cfg.wrong === 'neg') { t.caps.push({ id: seq++, s: 'n', hidden: false }); notes[0] = 'كل إجابة خاطئة صارت كبسولة سالبة'; }
-    else if (cfg.wrong === 'drain') {
+    if (cfg.neg && cfg.negWrong) { t.caps.push({ id: seq++, s: 'n', hidden: false }); notes[0] = 'كل إجابة خاطئة صارت كبسولة سالبة'; }
+    if (cfg.wrong === 'drain') {
       const f = t.v.map((v, k) => v / cfg.ranges[k][1]), k = f.indexOf(Math.max(...f));
-      t.v[k] = Math.max(0, t.v[k] - cfg.ranges[k][1] * cfg.wrongPct / 100); notes[0] = 'الإجابات الخاطئة خفّضت أعلى فيتامين';
-    } else if (cfg.wrong === 'stray') { const k = Math.random() * 4 | 0; t.v[k] += cfg.ranges[k][1] * cfg.wrongPct / 100; notes[0] = 'الإجابات الخاطئة أسقطت جرعات عشوائية'; }
+      t.v[k] = Math.max(0, t.v[k] - cfg.ranges[k][1] * cfg.wrongPct / 100); notes[1] = 'الإجابات الخاطئة خفّضت أعلى فيتامين';
+    } else if (cfg.wrong === 'stray') { const k = Math.random() * 4 | 0; t.v[k] += cfg.ranges[k][1] * cfg.wrongPct / 100; notes[1] = 'الإجابات الخاطئة أسقطت جرعات عشوائية'; }
   }));
   S.stage++; if (!secret && hiding()) notes.push('النسب مخفية الآن حتى الإعلان');
   $('#grade').close(); board.forEach(sc => paint(sc)); refresh(); crown(); save(); resetTimer();
@@ -336,7 +346,7 @@ function buildEnd(live) {
   const { r, pos, wins } = ranking(), w = r[0];
   $('#winName').textContent = wins.map(t => t.name).join(' و');
   $('#winWhy').textContent = wins.length > 1 ? `تعادل كامل بنسبة ${total(w)}%` : `توازن ${total(w)}%، و${balanced(w)} من 4 فيتامينات موزونة`;
-  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + pos(t)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}${VITS[k].short}: ${STATUS[s]}</span>`; }).join('')}</div></li>`).join('');
+  $('#ranks').innerHTML = r.map(t => `<li><span class="pos">${1 + pos(t)}</span><strong>${esc(t.name)}</strong><span class="pct">${total(t)}%</span><div class="chips">${t.v.map((v, k) => { const s = statusOf(k, v); return `<span class="chip ${s}">${icon(s)}<span><small>فيتامين</small> ${VITS[k].short}: ${STATUS[s]}</span></span>`; }).join('')}</div></li>`).join('');
   winScale = makeScale($('#winBoard'), w, { onDrop() { } });
   // a reload or settings change goes straight to the table; only the announce button plays the show
   if (live) REDUCED ? loadReel().then(() => { paintVoice(); cue('cheer'); }) : ceremony();
@@ -403,12 +413,16 @@ function fillSettings(c, names) {
     ${radio('doseMode', 'fixed', c.doseMode, 'كبسولة ثابتة', 'كل الإجابات بالقيمة نفسها')}</div>
     <div class="fields">${num('d0', 'الصغيرة %', c.doses[0], 1, 200)}${num('d1', 'المتوسطة %', c.doses[1], 1, 200)}${num('d2', 'الكبيرة %', c.doses[2], 1, 200)}${num('fixed', 'الثابتة %', c.fixed, 1, 200)}</div>
     <small style="margin-top:.6rem">النسبة من بداية النطاق الموزون: 25% تعني أن أربع كبسولات توصل الفيتامين إلى التوازن.</small></section>
+  <section><h3>الكبسولات السالبة</h3><div class="opts">
+    ${check('neg', c.neg, 'تفعيل الكبسولات السالبة', 'عند التعطيل تختفي من اللعبة كلها، ومعها كبسولة المقدّم أعلى الشاشة')}
+    <div class="opts subs">${check('negRand', c.negRand, 'تظهر ضمن الكبسولات العشوائية', 'قد تأتي بدل الموجبة عند الإجابة الصحيحة، في نظامي الحجم العشوائي والكبسولة الغامضة')}
+    ${check('negWrong', c.negWrong, 'مع كل إجابة خاطئة', 'يختار الفريق أي فيتامين تخفضه، ولا تُترك دون استخدام')}</div></div>
+    <div class="fields subs">${num('negRate', 'نسبة ظهورها في العشوائي %', c.negRate, 1, 100, 1, '5 نادرة جدًا، 10 نادرة، 30 كثيرة')}${num('negPct', 'مقدار ما تخفضه %', c.negPct, 1, 100)}</div></section>
   <section><h3>عند الإجابة الخاطئة</h3><div class="opts">
-    ${radio('wrong', 'neg', c.wrong, 'كبسولة سالبة', 'يختار الفريق أي فيتامين تخفضه، ولا تُترك دون استخدام')}
-    ${radio('wrong', 'none', c.wrong, 'لا شيء', 'يخسر الفريق الكبسولة فقط')}
+    ${radio('wrong', 'none', c.wrong, 'لا شيء', 'لا خصم تلقائي من القوارير')}
     ${radio('wrong', 'drain', c.wrong, 'خصم من أعلى فيتامين', 'ينخفض الفيتامين الأعلى عند الفريق')}
     ${radio('wrong', 'stray', c.wrong, 'جرعة طائشة', 'تسقط جرعة في فيتامين عشوائي، وقد تسبب زيادة')}</div>
-    <div class="fields">${num('wrongPct', 'مقدار السالبة أو الخصم أو الجرعة %', c.wrongPct, 1, 200)}</div></section>
+    <div class="fields">${num('wrongPct', 'مقدار الخصم أو الجرعة %', c.wrongPct, 1, 200)}</div></section>
   <section><h3>الزيادة والتوازن</h3><div class="opts">
     ${check('mustUse', c.mustUse, 'إلزام الفرق باستخدام كل كبسولاتها', 'يجعل خطر الزيادة حقيقيًا')}
     ${check('preview', c.preview, 'معاينة مستوى السائل قبل الإسقاط', 'خط متقطع يبيّن أين سيصل السائل')}
@@ -436,7 +450,8 @@ $('#sForm').onsubmit = e => {
   if (wrong >= 0) { f.elements[`r${wrong}0`].focus(); return err(`نطاقات ${VITS[wrong].name} يجب أن تكون تصاعدية`); }
   const stages = n('stages');
   if (S.phase === 'play' && stages < S.stage) { f.elements.stages.focus(); return err(`اكتملت ${S.stage} مراحل، فلا يمكن اختيار عدد أقل`); }
-  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), hideLast: n('hideLast'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, voice: f.elements.voice.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  cfg = { teams: n('teams'), stages, questions: n('questions'), minutes: n('minutes'), doseMode: f.elements.doseMode.value, doses: [n('d0'), n('d1'), n('d2')], fixed: n('fixed'), wrong: f.elements.wrong.value, wrongPct: n('wrongPct'), neg: f.elements.neg.checked, negRand: f.elements.negRand.checked, negWrong: f.elements.negWrong.checked, negRate: n('negRate'), negPct: n('negPct'), hideLast: n('hideLast'), start: n('start'), mustUse: f.elements.mustUse.checked, preview: f.elements.preview.checked, motion: f.elements.motion.checked, pace: f.elements.pace.value, voice: f.elements.voice.checked, penHigh: n('penHigh'), penTox: n('penTox'), ranges, qs: parseQs(f.elements.qs.value) };
+  if (!cfg.neg) S.teams.forEach(t => t.caps = t.caps.filter(c => c.s !== 'n'));
   S.teams.forEach((t, i) => t.name = f.elements['name' + i].value.trim() || t.name);
   applyMotion(); $('#settings').close(); if (!tick) resetTimer(); show(S.phase); toast('حُفظت الإعدادات');
 };
