@@ -292,7 +292,7 @@ const capsWord = n => n === 1 ? 'كبسولة واحدة' : n === 2 ? 'كبسو�
 function refresh() {
   if (S.phase !== 'play') return;
   $('#stages').innerHTML = Array.from({ length: cfg.stages }, (_, i) => `<li class="${i < S.stage ? 'done' : i === S.stage ? 'now' : ''}" ${i === S.stage ? 'aria-current="step"' : ''} data-of="${cfg.stages}">${i < S.stage ? icon('ok') : ''}المرحلة ${ORD[i]}</li>`).join('');
-  const h = $('#host'); h.hidden = !cfg.neg; $('.cap', h).textContent = signed(-cfg.negPct);
+  $('#host .cap').textContent = signed(-cfg.negPct);
   const p = pending(), done = S.stage >= cfg.stages, n = $('#next');
   n.textContent = done ? 'أعلن الفائز' : `صحّح المرحلة ${ORD[S.stage]}`;
   n.disabled = p > 0 && (cfg.mustUse || active().some(t => t.caps.some(c => c.s === 'n' && !c.hidden)));
@@ -414,10 +414,10 @@ function fillSettings(c, names) {
     <div class="fields">${num('d0', 'الصغيرة %', c.doses[0], 1, 200)}${num('d1', 'المتوسطة %', c.doses[1], 1, 200)}${num('d2', 'الكبيرة %', c.doses[2], 1, 200)}${num('fixed', 'الثابتة %', c.fixed, 1, 200)}</div>
     <small style="margin-top:.6rem">النسبة من بداية النطاق الموزون: 25% تعني أن أربع كبسولات توصل الفيتامين إلى التوازن.</small></section>
   <section><h3>الكبسولات السالبة</h3><div class="opts">
-    ${check('neg', c.neg, 'تفعيل الكبسولات السالبة', 'عند التعطيل تختفي من اللعبة كلها، ومعها كبسولة المقدّم أعلى الشاشة')}
+    ${check('neg', c.neg, 'تفعيل الكبسولات السالبة', 'عند التعطيل لا تصل إلى الفرق، وتبقى كبسولة الخصم عند المقدّم')}
     <div class="opts subs">${check('negRand', c.negRand, 'تظهر ضمن الكبسولات العشوائية', 'قد تأتي بدل الموجبة عند الإجابة الصحيحة، في نظامي الحجم العشوائي والكبسولة الغامضة')}
     ${check('negWrong', c.negWrong, 'مع كل إجابة خاطئة', 'يختار الفريق أي فيتامين تخفضه، ولا تُترك دون استخدام')}</div></div>
-    <div class="fields subs">${num('negRate', 'نسبة ظهورها في العشوائي %', c.negRate, 1, 100, 1, '5 نادرة جدًا، 10 نادرة، 30 كثيرة')}${num('negPct', 'مقدار ما تخفضه %', c.negPct, 1, 100)}</div></section>
+    <div class="fields">${num('negRate', 'نسبة ظهورها في العشوائي %', c.negRate, 1, 100, 1, '5 نادرة جدًا، 10 نادرة، 30 كثيرة')}${num('negPct', 'مقدار ما تخفضه %', c.negPct, 1, 100, 1, 'يشمل كبسولة المقدّم')}</div></section>
   <section><h3>عند الإجابة الخاطئة</h3><div class="opts">
     ${radio('wrong', 'none', c.wrong, 'لا شيء', 'لا خصم تلقائي من القوارير')}
     ${radio('wrong', 'drain', c.wrong, 'خصم من أعلى فيتامين', 'ينخفض الفيتامين الأعلى عند الفريق')}

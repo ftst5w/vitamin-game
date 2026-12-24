@@ -75,8 +75,8 @@ input:focus{outline:3px solid var(--accent);outline-offset:0}
 #stages li.done{color:var(--ink);background:var(--raise);border-color:var(--raise)}
 #stages li.now{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:700}
 #stages svg{width:1.2rem;height:1.2rem;stroke-width:3}
-.host{display:flex;align-items:center;gap:.5rem;margin-inline-end:.8rem;font-weight:700;white-space:nowrap}.host[hidden]{display:none}
-.subs{transition:opacity .2s}section:has([name=neg]:not(:checked)) .subs{opacity:.45}
+.host{display:flex;align-items:center;gap:.5rem;margin-inline-end:.8rem;font-weight:700;white-space:nowrap}
+section:has([name=neg]:not(:checked)) :is(.subs,label:has([name=negRate])){opacity:.45}
 .timer{display:flex;align-items:center;background:var(--deep);border-radius:99px;margin-inline-end:.8rem}
 .timer button{display:flex;align-items:center;gap:.5rem;border:0;background:none;padding:.6rem 1rem;border-radius:99px}
 .timer b{font-size:1.7rem;line-height:1.2;min-width:5.2ch;text-align:center;direction:ltr}
